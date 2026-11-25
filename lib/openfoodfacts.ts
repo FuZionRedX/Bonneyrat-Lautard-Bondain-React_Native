@@ -88,6 +88,71 @@ export function parseProduct(barcode: string, json: any): FoodProduct | null {
   };
 }
 
+export interface AdditiveInfo {
+  // E-number as in FoodProduct.additives, e.g. "E250".
+  code: string;
+  // e.g. "Sodium nitrite"; "" when Open Food Facts has no name.
+  name: string;
+  // What it does, e.g. ["Preservative"].
+  classes: string[];
+  // EFSA risk of going over the safe daily intake.
+  risk: "high" | "moderate" | "no" | null;
+  // Usually only in English.
+  description: string | null;
+  // Page to learn more (Wikipedia when known).
+  url: string;
+}
+
+const taxonomyUrl = (tagtype: string, tags: string[], fields: string) =>
+  `https://world.openfoodfacts.org/api/v2/taxonomy?tagtype=${tagtype}&tags=${encodeURIComponent(tags.join(","))}&fields=${fields}&lc=en,fr,es,de`;
+
+// Picks the text in the wanted language, falling back to English.
+function localized(field: any, lang: string): string | null {
+  const text = field?.[lang] ?? field?.en;
+  return typeof text === "string" && text.trim() ? text.trim() : null;
+}
+
+// Builds the additive list from the two taxonomy responses (pass {} when a call failed).
+export function parseAdditives(codes: string[], additivesJson: any, classesJson: any, lang: string): AdditiveInfo[] {
+  return codes.map((code) => {
+    const entry = additivesJson?.[`en:${code.toLowerCase()}`] ?? {};
+    const classTags = (localized(entry.additives_classes, "en") ?? "").split(",").map((tag) => tag.trim()).filter(Boolean);
+    const risk = localized(entry.efsa_evaluation_overexposure_risk, "en")?.replace(/^en:/, "");
+    return {
+      code,
+      // Names come as "E250 - Sodium nitrite": the code is shown separately.
+      name: (localized(entry.name, lang) ?? "").replace(/^E\w+\s*-\s*/i, ""),
+      classes: classTags.map((tag) => localized(classesJson?.[tag]?.name, lang) ?? tag.replace(/^en:/, "").replace(/-/g, " ")),
+      risk: risk === "high" || risk === "moderate" || risk === "no" ? risk : null,
+      description: localized(entry.description, lang),
+      url: localized(entry.wikipedia, lang) ?? `https://world.openfoodfacts.org/facets/additives/${code.toLowerCase()}`,
+    };
+  });
+}
+
+// Names, roles and risk of each additive. Throws when the server can't be reached.
+export async function fetchAdditives(codes: string[], lang: string): Promise<AdditiveInfo[]> {
+  if (codes.length === 0) return [];
+  const headers = { "User-Agent": "VitalSync/1.0 (student project)" };
+  const tags = codes.map((code) => `en:${code.toLowerCase()}`);
+  const res = await fetch(taxonomyUrl("additives", tags, "name,additives_classes,efsa_evaluation_overexposure_risk,description,wikipedia"), { headers });
+  if (!res.ok) throw new Error(`Open Food Facts HTTP ${res.status}`);
+  const additivesJson = await res.json();
+
+  // Second call only to translate the role names; English tags are fine if it fails.
+  const classTags = [...new Set(Object.values<any>(additivesJson ?? {}).flatMap((e) => String(e?.additives_classes?.en ?? "").split(",").map((t) => t.trim()).filter(Boolean)))];
+  let classesJson = {};
+  if (classTags.length > 0) {
+    try {
+      const classRes = await fetch(taxonomyUrl("additives_classes", classTags, "name"), { headers });
+      if (classRes.ok) classesJson = await classRes.json();
+    } catch {
+      /* keep the raw class tags */
+    }
+  }
+  return parseAdditives(codes, additivesJson, classesJson, lang);
+}
+
 // null = product not in the database. Throws when the server can't be reached.
 export async function fetchProduct(barcode: string): Promise<FoodProduct | null> {
   const res = await fetch(

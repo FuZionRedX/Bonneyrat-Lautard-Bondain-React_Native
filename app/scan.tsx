@@ -1,14 +1,14 @@
 import { type BarcodeScanningResult, CameraView, useCameraPermissions } from 'expo-camera';
 import { Stack, useRouter } from 'expo-router';
-import React, { useRef, useState } from 'react';
-import { ActivityIndicator, Image, Linking, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Image, Linking, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 import Feather from '@expo/vector-icons/Feather';
 
 import { BackHeader, Button, Card, CapsLabel, CategoryPicker, heading, Pill, useThemeColors } from '@/components/ui/kit';
 import { useLanguage } from '@/contexts/language-context';
 import { MealCategory, useMealPlan } from '@/contexts/meal-plan-context';
-import { fetchProduct, type FoodProduct } from '@/lib/openfoodfacts';
+import { fetchAdditives, fetchProduct, parseAdditives, type AdditiveInfo, type FoodProduct } from '@/lib/openfoodfacts';
 
 type ScanState =
   | { status: 'scanning' }
@@ -26,10 +26,17 @@ const NUTRI_SCORE: Record<string, { bg: string; fg: string }> = {
   e: { bg: '#E63E11', fg: '#FFFFFF' },
 };
 
+// EFSA risk of going over the safe daily intake.
+const RISK = {
+  high: { short: 'High risk', long: 'EFSA: high risk of exceeding the safe daily intake.' },
+  moderate: { short: 'Moderate risk', long: 'EFSA: moderate risk of exceeding the safe daily intake.' },
+  no: { short: 'Low risk', long: 'EFSA: no risk of exceeding the safe daily intake.' },
+};
+
 export default function ScanScreen() {
   const router = useRouter();
   const colors = useThemeColors();
-  const { locale, t } = useLanguage();
+  const { language, locale, t } = useLanguage();
   const { addCustomFood } = useMealPlan();
   const [permission, requestPermission] = useCameraPermissions();
   const [state, setState] = useState<ScanState>({ status: 'scanning' });
@@ -42,10 +49,28 @@ export default function ScanScreen() {
   const [manualCode, setManualCode] = useState('');
   const validManualCode = /^\d{8,14}$/.test(manualCode);
 
+  // Additive details load after the product, so the product shows right away.
+  const [additives, setAdditives] = useState<AdditiveInfo[] | null>(null);
+  const [openAdditive, setOpenAdditive] = useState<string | null>(null);
+  const codes = state.status === 'found' ? state.product.additives : null;
+  useEffect(() => {
+    if (!codes) return;
+    let cancelled = false;
+    fetchAdditives(codes, language)
+      // Offline: still list the codes, with the link to learn more.
+      .catch(() => parseAdditives(codes, {}, {}, language))
+      .then((list) => !cancelled && setAdditives(list));
+    return () => {
+      cancelled = true;
+    };
+  }, [codes, language]);
+
   async function lookUp(code: string) {
     if (locked.current) return;
     locked.current = true;
     setState({ status: 'loading' });
+    setAdditives(null);
+    setOpenAdditive(null);
     try {
       const product = await fetchProduct(code);
       if (!product) {
@@ -125,11 +150,54 @@ export default function ScanScreen() {
         <Card style={styles.block}>
           <CapsLabel>{t('Additives')}</CapsLabel>
           {product.additives.length > 0 ? (
-            <View style={styles.tags}>
-              {product.additives.map((code) => (
-                <Pill key={code} label={code} bg={colors.breakfastBg} fg={colors.breakfastText} />
-              ))}
-            </View>
+            additives === null ? (
+              <ActivityIndicator color={colors.primary} style={styles.spaced} />
+            ) : (
+              additives.map((additive) => {
+                const open = openAdditive === additive.code;
+                const risk = additive.risk ? RISK[additive.risk] : null;
+                return (
+                  <View key={additive.code} style={[styles.additive, { borderColor: colors.border }]}>
+                    <TouchableOpacity
+                      style={styles.additiveHead}
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded: open }}
+                      onPress={() => setOpenAdditive(open ? null : additive.code)}
+                    >
+                      <Text style={[styles.additiveCode, { color: colors.text }]}>{additive.code}</Text>
+                      <Text style={[styles.flex, styles.rowLabel, { color: colors.text }]} numberOfLines={open ? undefined : 1}>
+                        {additive.name}
+                      </Text>
+                      {risk ? (
+                        <Pill
+                          label={t(risk.short)}
+                          bg={additive.risk === 'high' ? colors.dangerLight : additive.risk === 'moderate' ? colors.breakfastBg : colors.cardMuted}
+                          fg={additive.risk === 'high' ? colors.dangerText : additive.risk === 'moderate' ? colors.breakfastText : colors.tertiaryText}
+                        />
+                      ) : null}
+                      <Feather name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.secondaryText} />
+                    </TouchableOpacity>
+                    {open ? (
+                      <View style={styles.additiveBody}>
+                        {additive.classes.length > 0 ? (
+                          <Text style={[styles.detail, { color: colors.text }]}>
+                            <Text style={styles.bold}>{t('Role')}: </Text>
+                            {additive.classes.join(', ')}
+                          </Text>
+                        ) : null}
+                        {risk ? <Text style={[styles.detail, { color: colors.text }]}>{t(risk.long)}</Text> : null}
+                        {additive.description ? (
+                          <Text style={[styles.detail, { color: colors.tertiaryText }]}>{additive.description}</Text>
+                        ) : null}
+                        <TouchableOpacity accessibilityRole="link" onPress={() => Linking.openURL(additive.url)}>
+                          <Text style={[styles.detail, styles.bold, { color: colors.primary }]}>{t('Learn more')} ↗</Text>
+                        </TouchableOpacity>
+                      </View>
+                    ) : null}
+                  </View>
+                );
+              })
+            )
           ) : (
             <Text style={[styles.muted, { color: colors.secondaryText }]}>{t('No additives listed')}</Text>
           )}
@@ -283,6 +351,12 @@ const styles = StyleSheet.create({
   rowValue: { fontSize: 14, fontWeight: '700' },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   spaced: { marginTop: 14 },
+  additive: { borderBottomWidth: StyleSheet.hairlineWidth },
+  additiveHead: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingVertical: 8 },
+  additiveCode: { fontSize: 14, fontWeight: '800', minWidth: 52 },
+  additiveBody: { paddingBottom: 12, gap: 6 },
+  detail: { fontSize: 13, lineHeight: 19 },
+  bold: { fontWeight: '700' },
 
   inputLabel: { fontSize: 13, fontWeight: '700', marginBottom: 6 },
   input: { minHeight: 50, borderWidth: 1.5, borderRadius: 16, paddingHorizontal: 14, fontSize: 16, marginBottom: 12 },
