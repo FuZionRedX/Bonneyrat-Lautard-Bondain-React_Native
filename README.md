@@ -1,8 +1,6 @@
 <!-- markdownlint-disable MD033 MD041 -- centered HTML header, GitHub has no markdown for it -->
 <h1 align="center">VitalSync</h1>
 
-<p align="center"><i>Tu manges. Elle compte. Tu n'y penses plus.</i></p>
-
 <p align="center">
   <img src="https://img.shields.io/badge/expo-58-111111?style=flat-square&logo=expo" alt="Expo SDK 58" />
   <img src="https://img.shields.io/badge/react%20native-0.88-111111?style=flat-square&logo=react" alt="React Native 0.88" />
@@ -15,14 +13,14 @@
 </p>
 
 <p align="center">
-  <b>64 recettes &middot; 7 jours planifiés &middot; 4 langues &middot; 17 tests</b>
+  <b>4 langues &middot; 17 tests &middot; scanner Open Food Facts</b>
 </p>
 
 ---
 
 Tu connais la chanson. Tu ouvres une appli de régime, elle te demande ton poids, puis elle te sert la même salade tous les jours.
 
-VitalSync calcule ton IMC et ton métabolisme de base, fixe ton objectif calorique du jour et construit un plan différent pour chaque jour de la semaine. Ensuite, elle écrit ta liste de courses. Ensuite, elle lit le code-barres de ce que tu as acheté.
+VitalSync, elle, change de menu chaque jour de la semaine. Et elle lit le code-barres de ce que tu as acheté.
 
 ## Avant / après
 
@@ -30,15 +28,13 @@ VitalSync calcule ton IMC et ton métabolisme de base, fixe ton objectif caloriq
   <img src="assets/readme/before-after.png" alt="Sans VitalSync, 5 étapes : calculer ton IMC à la main, chercher ton métabolisme de base, trouver des recettes qui tombent juste, additionner les calories de chaque repas, recopier tous les ingrédients sur un papier. Avec VitalSync, 1 bouton : Semaine, 7 jours planifiés, liste de courses incluse." width="720" />
 </p>
 
-Sans VitalSync, prévoir sa semaine, c'est un tableur et cinq corvées. Avec, c'est le bouton Semaine.
-
 ## Le planning
 
 <p align="center">
   <img src="assets/readme/week.png" alt="Écran d'accueil le samedi 21 novembre : 2 128 kcal prévues sur 2 133 (100 %), 6 repas, conseil du jour, et les recettes du jour comme Pear and Cheese Plate (220 kcal) et Trail Mix (230 kcal)" width="480" />
 </p>
 
-Planifie aujourd'hui ou n'importe lequel des six jours suivants. Chaque jour a son petit-déjeuner, son déjeuner, son dîner et ses collations, un total de calories en direct, et une alerte quand tu dépasses ta limite. Un tap applique un plan suggéré à toute la semaine, avec un combo différent chaque jour. Un autre tap vide une journée.
+Planifie aujourd'hui ou n'importe lequel des six jours suivants. Une alerte s'affiche quand tu dépasses ta limite. Le bouton Semaine met un combo différent chaque jour. Un autre tap vide une journée.
 
 Un aliment absent de la liste ? Ajoute-le toi-même au plan du jour.
 
@@ -48,7 +44,7 @@ Un aliment absent de la liste ? Ajoute-le toi-même au plan du jour.
   <img src="assets/readme/numbers.png" alt="Zéro calcul, et pourtant sur mesure : 64 recettes, 16 par type de repas, du petit-déjeuner à la collation ; 7 jours de repas planifiés en un seul geste, liste de courses comprise. Objectif calorique calculé à partir de ton IMC et de ton métabolisme de base." width="600" />
 </p>
 
-L'onglet Recettes choisit des combinaisons de repas qui collent à ton objectif calorique, parmi les 64 repas de `data/meals.json`. Le total de chaque repas est la somme de ses ingrédients, donc les chiffres tombent juste. La logique vit dans `lib/suggest.ts` et `lib/nutrition.ts`, et les deux sont testés.
+L'onglet Recettes choisit des combinaisons de repas qui collent à ton objectif calorique, parmi les repas de `data/meals.json`. Le total de chaque repas est la somme de ses ingrédients, donc les chiffres tombent juste. La logique vit dans `lib/suggest.ts` et `lib/nutrition.ts`, et les deux sont testés.
 
 ## Le scanner
 
@@ -60,11 +56,10 @@ La liste de courses fusionne les ingrédients de tous les repas planifiés. Une 
 
 ## Tout le reste
 
-- **Accueil :** conseil du jour, trois recettes qui tournent et des articles courts (`data/news.json`).
+- **Articles :** des articles courts sur l'accueil (`data/news.json`).
 - **Historique :** repas passés et à venir, semaine par semaine.
 - **Profil :** données de santé, objectifs, changement de mot de passe, suppression du compte.
 - **Langues :** anglais, français, espagnol et allemand, enregistrées sur ton compte.
-- **Thème :** clair ou sombre, enregistré sur ton compte aussi.
 - **Navigation :** swipe à gauche ou à droite entre les onglets principaux.
 
 ## Comment ça marche
