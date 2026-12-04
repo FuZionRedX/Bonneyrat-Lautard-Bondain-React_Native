@@ -330,6 +330,15 @@ export default function RecipesScreen() {
                     <Feather name={selected ? 'check' : 'plus'} size={16} color={selected ? colors.onPrimary : colors.secondaryText} />
                   </View>
                 </TouchableOpacity>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={t("How to make {name}", { name: meal.name })}
+                  hitSlop={8}
+                  onPress={() => router.push({ pathname: '/recipe', params: { id: meal.id } })}
+                  style={[styles.check, { borderColor: colors.border }]}
+                >
+                  <Feather name="book-open" size={16} color={colors.primaryText} />
+                </TouchableOpacity>
                 </View>
               );
             })}

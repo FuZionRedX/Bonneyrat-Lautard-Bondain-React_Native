@@ -103,6 +103,20 @@ export function fetchRecipes(
   return postJson("recipes.php", { ...query, lang });
 }
 
+// One FatSecret recipe with how to cook it (the recipe page).
+export interface RecipeDetail extends Omit<Meal, "category"> {
+  directions: string[];
+  prepMinutes: number | null;
+  cookMinutes: number | null;
+  servings: number | null;
+}
+
+// null = PHP or FatSecret could not be reached, or no such recipe.
+// Text (name, ingredients, steps) comes machine-translated to `lang`, units in metric.
+export function fetchRecipeDetail(id: number, lang: Language): Promise<RecipeDetail | null> {
+  return postJson("recipes.php", { detail: id, lang });
+}
+
 export interface MealHistoryEntry {
   meal_ids: PlanSelection;
   saved_at: string;
