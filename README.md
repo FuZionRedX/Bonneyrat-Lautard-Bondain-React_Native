@@ -44,7 +44,11 @@ Un aliment absent de la liste ? Ajoute-le toi-même au plan du jour.
   <img src="assets/readme/numbers.png" alt="Zéro calcul, et pourtant sur mesure : 64 recettes, 16 par type de repas, du petit-déjeuner à la collation ; 7 jours de repas planifiés en un seul geste, liste de courses comprise. Objectif calorique calculé à partir de ton IMC et de ton métabolisme de base." width="600" />
 </p>
 
-L'onglet Recettes choisit des combinaisons de repas qui collent à ton objectif calorique, parmi les repas de `data/meals.json`. Le total de chaque repas est la somme de ses ingrédients, donc les chiffres tombent juste. La logique vit dans `lib/suggest.ts` et `lib/nutrition.ts`, et les deux sont testés.
+L'onglet Recettes choisit des combinaisons de repas qui collent à ton objectif calorique, parmi de vraies recettes (photo, calories par portion, ingrédients) de l'[API fatsecret Platform](https://platform.fatsecret.com). Le backend PHP (`PHP/recipes.php`) cherche des recettes sous l'objectif de chaque type de repas. La logique de combinaison vit dans `lib/suggest.ts` et `lib/nutrition.ts`, et les deux sont testés.
+
+fatsecret n'autorise à garder que l'identifiant d'une recette : les plans enregistrés ne stockent donc que des identifiants, et le backend redemande le reste (avec un cache de 24 h au plus).
+
+Les recettes fatsecret sont en anglais américain. Le backend convertit les unités en métrique (tasses en ml, onces et livres en g, °F en °C ; les cuillères restent) et traduit le texte dans la langue de l'appli avec l'[API MyMemory](https://mymemory.translated.net/doc/spec.php), gratuite et sans compte. Sans compte, MyMemory permet 5 000 caractères par jour : au-delà, le texte reste en anglais jusqu'au lendemain.
 
 ## Le scanner
 
@@ -72,7 +76,7 @@ components/ui/    kit UI partagé
 contexts/         profil, plan de repas, langue
 constants/        catégories de repas, couleurs du thème
 lib/              appels API, nutrition, suggestions, Open Food Facts, traductions
-data/             meals.json, news.json
+data/             news.json
 PHP/              endpoints REST, authentification, health_app.sql
 ```
 
@@ -92,6 +96,8 @@ Ensuite, installe le backend :
 1. Importe `PHP/health_app.sql` dans MySQL.
 2. Copie les fichiers de `PHP/` à la racine de ton serveur web, par exemple `htdocs/health_app/`.
 3. Mets tes identifiants de base de données dans `PHP/config.php`.
+4. Crée une clé sur [platform.fatsecret.com](https://platform.fatsecret.com) (offre gratuite). Copie `PHP/fatsecret_keys.example.php` en `PHP/fatsecret_keys.php` (ignoré par git) et colle ton Client ID et ton Client Secret.
+5. Dans ton compte fatsecret, autorise l'IP publique du PC qui fait tourner PHP (`curl https://api.ipify.org` la donne). fatsecret refuse les autres IP : refais-le si tu changes de réseau.
 
 L'appli trouve l'IP du backend via le serveur de dev d'Expo : un téléphone sur le même réseau marche sans configuration.
 
@@ -99,6 +105,18 @@ Tu as importé la base avant l'arrivée du réglage de langue ? Lance ceci une f
 
 ```sql
 ALTER TABLE users ADD COLUMN language varchar(2) DEFAULT NULL;
+```
+
+Tu as importé la base avant l'arrivée des recettes favorites ? Crée la table une fois :
+
+```sql
+CREATE TABLE favorite_recipes (
+  user_email varchar(255) NOT NULL,
+  recipe_id bigint(20) NOT NULL,
+  created_at timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (user_email, recipe_id),
+  CONSTRAINT fk_favorite_recipes_user FOREIGN KEY (user_email) REFERENCES users (email) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 ```
 
 ## Commandes
@@ -109,7 +127,7 @@ ALTER TABLE users ADD COLUMN language varchar(2) DEFAULT NULL;
 | `npm run android` | Ouvre l'appli dans l'émulateur Android. |
 | `npm run ios` | Ouvre l'appli dans le simulateur iOS. |
 | `npm run web` | Ouvre l'appli dans le navigateur. |
-| `npm test` | Lance les tests unitaires de `lib/` : calculs de calories, suggestions, données des repas, lecture d'Open Food Facts, traductions. |
+| `npm test` | Lance les tests unitaires de `lib/` : calculs de calories, suggestions, lecture d'Open Food Facts, traductions. |
 | `npm run lint` | Lance `expo lint`. |
 
 GitHub Actions lance `tsc`, `expo lint`, `npm test` et une vérification de syntaxe PHP à chaque push.
@@ -117,7 +135,7 @@ GitHub Actions lance `tsc`, `expo lint`, `npm test` et une vérification de synt
 ## FAQ
 
 **Mes données partent-elles quelque part ?**
-Ton profil et tes plans vont vers ton propre backend PHP. Seuls les codes-barres scannés partent vers Open Food Facts.
+Ton profil et tes plans vont vers ton propre backend PHP. Les codes-barres scannés partent vers Open Food Facts. Ton backend envoie à fatsecret tes objectifs caloriques et les identifiants de recettes, rien d'autre. Le texte des recettes (jamais tes données) part vers MyMemory pour la traduction.
 
 **Faut-il un compte Open Food Facts ?**
 Non. La lecture des données produit est gratuite et sans clé.
