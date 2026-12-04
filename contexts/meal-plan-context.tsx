@@ -1,7 +1,8 @@
-import { CATEGORY_ORDER, toLocalDateKey } from "@/constants/meals";
+import { CALORIE_SPLIT, CATEGORY_ORDER, toLocalDateKey } from "@/constants/meals";
+import { useLanguage } from "@/contexts/language-context";
 import { useProfile } from "@/contexts/profile-context";
-import mealsData from "@/data/meals.json";
-import { getMealHistory, MealHistoryEntry, saveMealHistory } from "@/lib/api";
+import { fetchRecipes, getMealHistory, MealHistoryEntry, MealsByCategory, saveMealHistory } from "@/lib/api";
+import { getNutrition } from "@/lib/nutrition";
 import React, {
   createContext,
   ReactNode,
@@ -25,29 +26,31 @@ export interface Meal {
   name: string;
   category: "breakfast" | "lunch" | "dinner" | "snack";
   totalCalories: number;
-  calorieBand: string;
+  // Photo URL of a FatSecret recipe; foods added by the user have none.
+  image?: string | null;
   ingredients: MealIngredient[];
 }
 
 export type MealCategory = Meal["category"];
 
-// One day's plan, saved as-is in meal_history.meal_ids: catalogue meal ids per category,
+// One day's plan, saved as-is in meal_history.meal_ids: FatSecret recipe ids per category,
 // plus foods the user typed in themselves (negative ids, no ingredients).
+// FatSecret only allows storing recipe ids, so names and calories are fetched again (see `known`).
 export interface PlanSelection extends Partial<Record<MealCategory, number[]>> {
   custom?: Meal[];
 }
 
-const ALL_MEALS = (mealsData as { meals: Meal[] }).meals;
+// Recipes loaded so far, keyed "category:id".
+export type KnownMeals = Record<string, Meal>;
+const mealKey = (category: MealCategory, id: number) => `${category}:${id}`;
 
-// Every meal of a plan, catalogue and custom, in category order.
-export function planMeals(plan: PlanSelection): Meal[] {
-  return CATEGORY_ORDER.flatMap((category) => {
-    const ids = plan[category] ?? [];
-    return [
-      ...ALL_MEALS.filter((meal) => meal.category === category && ids.includes(meal.id)),
-      ...(plan.custom ?? []).filter((meal) => meal.category === category),
-    ];
-  });
+// Every meal of a plan, recipes and custom foods, in category order.
+// Recipes not loaded yet are left out.
+export function planMeals(plan: PlanSelection, known: KnownMeals): Meal[] {
+  return CATEGORY_ORDER.flatMap((category) => [
+    ...(plan[category] ?? []).flatMap((id) => known[mealKey(category, id)] ?? []),
+    ...(plan.custom ?? []).filter((meal) => meal.category === category),
+  ]);
 }
 
 interface MealPlanContextValue {
@@ -63,6 +66,14 @@ interface MealPlanContextValue {
   loadFailed: boolean;
   // Saved plans (last 7 days and days ahead) from the last load; null if it failed or none yet.
   history: MealHistoryEntry[] | null;
+  // FatSecret recipes to choose from, under each category's calorie target; null until loaded.
+  catalogue: MealsByCategory | null;
+  // The last catalogue load failed (XAMPP off, FatSecret keys or allowed IP wrong).
+  catalogueFailed: boolean;
+  // Every recipe loaded so far, for planMeals.
+  known: KnownMeals;
+  // Loads the recipes of these plans that are not in `known` yet.
+  ensureMeals: (plans: PlanSelection[]) => void;
 }
 
 const MealPlanContext = createContext<MealPlanContextValue | undefined>(
@@ -119,6 +130,69 @@ export function MealPlanProvider({ children }: { children: ReactNode }) {
   const history =
     profile.email && loaded?.email === profile.email ? loaded.entries : null;
 
+  const [catalogue, setCatalogue] = useState<MealsByCategory | null>(null);
+  const [catalogueFailed, setCatalogueFailed] = useState(false);
+  const [known, setKnown] = useState<KnownMeals>({});
+  // Recipe names come translated to the app language: a language change reloads them all.
+  const { language } = useLanguage();
+  // "language|category:id" of recipes loaded or being loaded, so none is fetched twice.
+  const requested = useRef(new Set<string>());
+  const remember = useCallback((lists: MealsByCategory) => {
+    const meals = Object.values(lists).flat();
+    for (const meal of meals) requested.current.add(`${language}|${mealKey(meal.category, meal.id)}`);
+    setKnown((prev) => {
+      const next = { ...prev };
+      for (const meal of meals) next[mealKey(meal.category, meal.id)] = meal;
+      return next;
+    });
+  }, [language]);
+
+  // Recipes under each category's share of the daily target (no limit without a target).
+  const { dailyTarget } = getNutrition(profile);
+  useEffect(() => {
+    let cancelled = false;
+    const targets = Object.fromEntries(
+      CATEGORY_ORDER.map((c) => [c, dailyTarget === null ? 0 : Math.round(dailyTarget * CALORIE_SPLIT[c])]),
+    ) as Record<MealCategory, number>;
+    fetchRecipes({ targets }, language).then((lists) => {
+      if (cancelled) return;
+      setCatalogueFailed(lists === null);
+      if (lists) {
+        setCatalogue(lists);
+        remember(lists);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [dailyTarget, reloadCount, remember, language]);
+
+  const ensureMeals = useCallback((plans: PlanSelection[]) => {
+    const missing: Partial<Record<MealCategory, number[]>> = {};
+    const keys: string[] = [];
+    for (const plan of plans) {
+      for (const category of CATEGORY_ORDER) {
+        for (const id of plan[category] ?? []) {
+          const key = `${language}|${mealKey(category, id)}`;
+          if (requested.current.has(key)) continue;
+          requested.current.add(key);
+          keys.push(key);
+          (missing[category] ??= []).push(id);
+        }
+      }
+    }
+    if (keys.length === 0) return;
+    fetchRecipes({ ids: missing }, language).then((lists) => {
+      if (lists) remember(lists);
+      // Failed: allow the next call to try these ids again.
+      else for (const key of keys) requested.current.delete(key);
+    });
+  }, [remember, language]);
+
+  useEffect(() => {
+    ensureMeals([selectedByCategory, ...(history ?? []).map((e) => e.meal_ids)]);
+  }, [ensureMeals, selectedByCategory, history]);
+
   // Back on screen: the app may have slept past midnight, so never keep editing a past
   // day (only today and later can be picked), and retry a load that failed.
   useEffect(() => {
@@ -126,10 +200,10 @@ export function MealPlanProvider({ children }: { children: ReactNode }) {
       if (state !== "active") return;
       const today = toLocalDateKey(new Date());
       setPlanDate((date) => (date < today ? today : date));
-      if (loadFailed) setReloadCount((n) => n + 1);
+      if (loadFailed || catalogueFailed) setReloadCount((n) => n + 1);
     });
     return () => subscription.remove();
-  }, [loadFailed]);
+  }, [loadFailed, catalogueFailed]);
 
   // Every change to the plan is saved as that day's row (an empty plan deletes it).
   // The date is the device's local day, not the DB server's NOW().
@@ -144,11 +218,11 @@ export function MealPlanProvider({ children }: { children: ReactNode }) {
     );
   }, [selectedByCategory, profile.email, profile.password, planDate, planKey]);
 
-  const selectedMeals = useMemo(() => planMeals(selectedByCategory), [selectedByCategory]);
+  const selectedMeals = useMemo(() => planMeals(selectedByCategory, known), [selectedByCategory, known]);
 
   const addCustomFood = useCallback((name: string, category: MealCategory, kcal: number) => {
-    // Negative ids never clash with the catalogue's positive ones.
-    const food: Meal = { id: -Date.now(), name, category, totalCalories: kcal, calorieBand: "", ingredients: [] };
+    // Negative ids never clash with FatSecret's positive ones.
+    const food: Meal = { id: -Date.now(), name, category, totalCalories: kcal, ingredients: [] };
     setSelectedByCategory((prev) => ({ ...prev, custom: [...(prev.custom ?? []), food] }));
   }, []);
 
@@ -162,8 +236,12 @@ export function MealPlanProvider({ children }: { children: ReactNode }) {
       setPlanDate,
       loadFailed,
       history,
+      catalogue,
+      catalogueFailed,
+      known,
+      ensureMeals,
     }),
-    [selectedByCategory, selectedMeals, addCustomFood, planDate, loadFailed, history]
+    [selectedByCategory, selectedMeals, addCustomFood, planDate, loadFailed, history, catalogue, catalogueFailed, known, ensureMeals]
   );
 
   return (

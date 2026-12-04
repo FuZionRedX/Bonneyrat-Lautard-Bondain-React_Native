@@ -1,4 +1,5 @@
-import type { PlanSelection } from "@/contexts/meal-plan-context";
+import type { Meal, MealCategory, PlanSelection } from "@/contexts/meal-plan-context";
+import type { Language } from "@/lib/translations";
 import { ProfileData } from "@/contexts/profile-context";
 import Constants from "expo-constants";
 import { Platform } from "react-native";
@@ -74,6 +75,32 @@ export async function loginProfile(
   }
 
   return { status: "connected", profile: data as GetProfileResponse };
+}
+
+// POSTs JSON to a PHP file; null when the server can't be reached or answers with an error status.
+async function postJson<T>(file: string, body: unknown): Promise<T | null> {
+  try {
+    const res = await fetch(`${API_BASE}/${file}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+export type MealsByCategory = Record<MealCategory, Meal[]>;
+
+// FatSecret recipes through PHP/recipes.php: under each category's kcal target (0 = no limit),
+// or the recipes of saved plans by id. Names come machine-translated to `lang`.
+// null = PHP or FatSecret could not be reached.
+export function fetchRecipes(
+  query: { targets: Record<MealCategory, number> } | { ids: Partial<Record<MealCategory, number[]>> },
+  lang: Language,
+): Promise<MealsByCategory | null> {
+  return postJson("recipes.php", { ...query, lang });
 }
 
 export interface MealHistoryEntry {

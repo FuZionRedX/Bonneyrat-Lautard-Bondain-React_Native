@@ -102,7 +102,7 @@ export default function GroceriesScreen() {
                     activeOpacity={0.7}
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked }}
-                    accessibilityLabel={`${item.name}, ${item.uses.map((u) => t("{qty} for {meal}", { qty: u.qty, meal: u.mealName })).join(', ')}`}
+                    accessibilityLabel={`${item.name}, ${item.uses.map((u) => (u.qty ? t("{qty} for {meal}", { qty: u.qty, meal: u.mealName }) : u.mealName)).join(', ')}`}
                   >
                     <View
                       style={[
@@ -124,7 +124,7 @@ export default function GroceriesScreen() {
                       </Text>
                       {item.uses.map((u, i) => (
                         <Text key={i} style={[styles.itemQty, { color: colors.secondaryText }]}>
-                          {t("{qty} for {meal}", { qty: u.qty, meal: u.mealName })}
+                          {u.qty ? t("{qty} for {meal}", { qty: u.qty, meal: u.mealName }) : u.mealName}
                         </Text>
                       ))}
                     </View>

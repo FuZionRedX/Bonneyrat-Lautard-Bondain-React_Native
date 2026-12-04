@@ -1,8 +1,9 @@
-import mealsData from '@/data/meals.json';
 import React, { useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Image,
+  Linking,
   ScrollView,
   StyleSheet,
   Text,
@@ -26,7 +27,7 @@ import {
 } from '@/components/ui/kit';
 import { Colors } from '@/constants/theme';
 import { saveMealHistory } from '@/lib/api';
-import { CATEGORY_LABELS, CATEGORY_ORDER, toLocalDateKey } from '@/constants/meals';
+import { CALORIE_SPLIT, CATEGORY_LABELS, CATEGORY_ORDER, toLocalDateKey } from '@/constants/meals';
 import { getNutrition } from '@/lib/nutrition';
 import { findBestGlobalCombo, planWeek } from '@/lib/suggest';
 import { Meal, MealCategory, useMealPlan } from '@/contexts/meal-plan-context';
@@ -35,18 +36,7 @@ import { useLanguage } from '@/contexts/language-context';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useRouter } from 'expo-router';
 
-interface MealsFile {
-  meals: Meal[];
-}
-
-const CALORIE_SPLIT: Record<MealCategory, number> = {
-  breakfast: 0.25,
-  lunch: 0.35,
-  dinner: 0.3,
-  snack: 0.1,
-};
-
-const MEALS = (mealsData as MealsFile).meals;
+const NO_MEALS: Record<MealCategory, Meal[]> = { breakfast: [], lunch: [], dinner: [], snack: [] };
 
 export default function RecipesScreen() {
   const router = useRouter();
@@ -54,7 +44,7 @@ export default function RecipesScreen() {
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
   const { t } = useLanguage();
-  const { selectedByCategory, setSelectedByCategory, selectedMeals, planDate, loadFailed, history } =
+  const { selectedByCategory, setSelectedByCategory, selectedMeals, planDate, loadFailed, history, catalogue, catalogueFailed } =
     useMealPlan();
 
   const [showApplyModal, setShowApplyModal] = useState(false);
@@ -90,18 +80,13 @@ export default function RecipesScreen() {
     }, { breakfast: 0, lunch: 0, dinner: 0, snack: 0 });
   }, [dailyCalories]);
 
-  // All meals grouped by category (no slice — full list for dropdowns)
-  const allMealsByCategory = useMemo(() => {
-    return CATEGORY_ORDER.reduce<Record<MealCategory, Meal[]>>((acc, category) => {
-      acc[category] = MEALS.filter((m) => m.category === category);
-      return acc;
-    }, { breakfast: [], lunch: [], dinner: [], snack: [] });
-  }, []);
+  // FatSecret recipes grouped by category, already under each category's target.
+  const allMealsByCategory = catalogue ?? NO_MEALS;
 
   const suggestedCombo = useMemo(() => {
-    if (!categoryTargets || !dailyCalories) return null;
+    if (!categoryTargets || !dailyCalories || !catalogue) return null;
     return findBestGlobalCombo(allMealsByCategory, categoryTargets, dailyCalories, recentHistory);
-  }, [categoryTargets, dailyCalories, allMealsByCategory, recentHistory]);
+  }, [categoryTargets, dailyCalories, catalogue, allMealsByCategory, recentHistory]);
 
   const suggestedComboCalories = useMemo(() => {
     if (!suggestedCombo) return 0;
@@ -199,6 +184,13 @@ export default function RecipesScreen() {
         <Text style={[styles.syncWarning, { color: colors.dangerText }]}>
           {t("Could not reach the server. Changes to this day are not saved.")}
         </Text>
+      ) : null}
+      {catalogueFailed ? (
+        <Text style={[styles.syncWarning, { color: colors.dangerText }]}>
+          {t("Could not load recipes. Check that XAMPP is running and try again.")}
+        </Text>
+      ) : !catalogue && hasMetrics && needsWeightLoss ? (
+        <ActivityIndicator style={styles.block} color={colors.primary} />
       ) : null}
 
       <Card style={styles.block}>
@@ -300,17 +292,20 @@ export default function RecipesScreen() {
             {categoryMeals.map((meal) => {
               const selected = activeIds.includes(meal.id);
               return (
-                <TouchableOpacity
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: selected }}
+                <View
                   key={meal.id}
-                  activeOpacity={0.8}
                   style={[
                     styles.option,
                     selected
                       ? { backgroundColor: colors.selectedBackground, borderColor: colors.primary }
                       : [{ backgroundColor: colors.cardBackground, borderColor: 'transparent' }, softShadow(colors)],
                   ]}
+                >
+                <TouchableOpacity
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: selected }}
+                  activeOpacity={0.8}
+                  style={styles.optionSelect}
                   onPress={() =>
                     setSelectedByCategory((previous) => {
                       const prev = previous[activeCategory] ?? [];
@@ -335,6 +330,7 @@ export default function RecipesScreen() {
                     <Feather name={selected ? 'check' : 'plus'} size={16} color={selected ? colors.onPrimary : colors.secondaryText} />
                   </View>
                 </TouchableOpacity>
+                </View>
               );
             })}
           </View>
@@ -344,7 +340,7 @@ export default function RecipesScreen() {
             {selectedMeals.map((meal) => {
               const cat = categoryColors(colors, meal.category);
               return (
-                <View key={meal.id} style={styles.finalRow}>
+                <View key={`${meal.category}-${meal.id}`} style={styles.finalRow}>
                   <View style={[styles.finalDot, { backgroundColor: cat.bg }]} />
                   <Text style={[styles.finalMeal, { color: colors.tipText }]} numberOfLines={1}>{meal.name}</Text>
                   <Text style={[styles.finalKcal, { color: colors.tipLabel }]}>{meal.totalCalories} kcal</Text>
@@ -375,6 +371,11 @@ export default function RecipesScreen() {
           <Text style={[styles.emptyText, { color: colors.tertiaryText }]}>{t("No matching meals found for your calorie targets.")}</Text>
         </Card>
       )}
+
+      {/* Required by the FatSecret free plan. */}
+      <TouchableOpacity accessibilityRole="link" onPress={() => Linking.openURL('https://www.fatsecret.com')} style={styles.attribution}>
+        <Text style={[styles.attributionText, { color: colors.secondaryText }]}>Powered by fatsecret</Text>
+      </TouchableOpacity>
 
       {profile.email ? (
         <TouchableOpacity
@@ -456,7 +457,8 @@ const styles = StyleSheet.create({
   tabHint: { marginHorizontal: 24, marginTop: 6, marginBottom: 10, fontSize: 13, fontWeight: '600' },
 
   options: { paddingHorizontal: 20, gap: 10 },
-  option: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 20, borderWidth: 2 },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 20, borderWidth: 2 },
+  optionSelect: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   optionName: { fontSize: 15, fontWeight: '700' },
   optionMeta: { fontSize: 12, marginTop: 3 },
   check: { width: 30, height: 30, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
@@ -486,4 +488,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   historyText: { fontSize: 15, fontWeight: '700' },
+  attribution: { alignSelf: 'center', marginTop: 16, padding: 8 },
+  attributionText: { fontSize: 12, fontWeight: '600', textDecorationLine: 'underline' },
 });

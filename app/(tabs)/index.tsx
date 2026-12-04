@@ -14,17 +14,15 @@ import {
   SectionHeader,
   softShadow,
 } from '@/components/ui/kit';
-import { toLocalDateKey } from '@/constants/meals';
+import { CATEGORY_ORDER, toLocalDateKey } from '@/constants/meals';
 import { Colors } from '@/constants/theme';
 import { useLanguage } from '@/contexts/language-context';
-import { planMeals, useMealPlan, type Meal } from '@/contexts/meal-plan-context';
+import { planMeals, useMealPlan } from '@/contexts/meal-plan-context';
 import { getProfileInitials, useProfile } from '@/contexts/profile-context';
 import { getNutrition } from '@/lib/nutrition';
-import mealsData from '@/data/meals.json';
 import news from '@/data/news.json';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
-const ALL_MEALS = (mealsData as { meals: Meal[] }).meals;
 const RECIPES_PER_DAY = 3;
 
 // Landing page: today's plan, then a tip, recipes and articles that change with the day.
@@ -33,7 +31,7 @@ export default function HomeScreen() {
   const colors = Colors[colorScheme];
   const { t, language, locale } = useLanguage();
   const { profile } = useProfile();
-  const { selectedMeals, planDate, history } = useMealPlan();
+  const { selectedMeals, planDate, history, catalogue, known } = useMealPlan();
   const router = useRouter();
   const [openArticle, setOpenArticle] = useState<string | null>(null);
   // Today's local date; refreshed when the app comes back on screen, so a night in
@@ -53,16 +51,17 @@ export default function HomeScreen() {
   const dateLabel = new Date(year, month - 1, date).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
   const content = news[language];
   const tip = content.tips[day % content.tips.length];
+  const allRecipes = catalogue ? CATEGORY_ORDER.flatMap((c) => catalogue[c]) : [];
   const recipes = Array.from(
-    { length: RECIPES_PER_DAY },
-    (_, i) => ALL_MEALS[(day * RECIPES_PER_DAY + i) % ALL_MEALS.length],
+    { length: Math.min(RECIPES_PER_DAY, allRecipes.length) },
+    (_, i) => allRecipes[(day * RECIPES_PER_DAY + i) % allRecipes.length],
   );
   const firstName = profile.fullName.trim().split(/\s+/)[0];
 
   // Today's plan summary. The context holds the live plan of planDate; when the
   // Planner shows another day, today's plan comes from the loaded history.
   const todayIds = history?.find((e) => e.saved_at.slice(0, 10) === today)?.meal_ids ?? {};
-  const todayMeals = planDate === today ? selectedMeals : planMeals(todayIds);
+  const todayMeals = planDate === today ? selectedMeals : planMeals(todayIds, known);
   const planned = todayMeals.reduce((sum, m) => sum + m.totalCalories, 0);
   const mealCount = todayMeals.length;
   const dailyTarget = getNutrition(profile).dailyTarget ?? 2000;
@@ -148,11 +147,13 @@ export default function HomeScreen() {
         </View>
       </View>
 
+      {recipes.length > 0 ? (
+      <>
       <SectionHeader title={t('Recipes of the day')} actionLabel={t('See all')} onAction={() => router.navigate('/recipes')} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.recipeStrip}>
         {recipes.map((meal) => (
           <TouchableOpacity
-            key={meal.id}
+            key={`${meal.category}-${meal.id}`}
             style={[styles.recipeCard, { backgroundColor: colors.cardBackground }, softShadow(colors)]}
             onPress={() => router.navigate('/recipes')}
             activeOpacity={0.8}
@@ -174,6 +175,8 @@ export default function HomeScreen() {
           </TouchableOpacity>
         ))}
       </ScrollView>
+      </>
+      ) : null}
 
       <SectionHeader title={t('Articles')} />
       <View style={styles.articles}>

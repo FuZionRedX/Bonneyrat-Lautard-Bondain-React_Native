@@ -13,7 +13,7 @@ import { BackHeader, Card, CapsLabel, categoryColors, heading, MealThumb, Pill, 
 import { getMealHistory, MealHistoryEntry } from '@/lib/api';
 import { getNutrition } from '@/lib/nutrition';
 import { CATEGORY_LABELS, toLocalDateKey } from '@/constants/meals';
-import { planMeals } from '@/contexts/meal-plan-context';
+import { planMeals, useMealPlan } from '@/contexts/meal-plan-context';
 import { useProfile } from '@/contexts/profile-context';
 import { Colors } from '@/constants/theme';
 import { useLanguage } from '@/contexts/language-context';
@@ -36,13 +36,17 @@ export default function MealHistoryScreen() {
   const colors = Colors[colorScheme];
   const { locale, t } = useLanguage();
 
+  const { known, ensureMeals } = useMealPlan();
   const [history, setHistory] = useState<MealHistoryEntry[] | null>(null);
   const loading = !!profile.email && history === null;
 
   useEffect(() => {
     if (!profile.email) return;
-    getMealHistory(profile.email, profile.password).then((entries) => setHistory(entries ?? []));
-  }, [profile.email, profile.password]);
+    getMealHistory(profile.email, profile.password).then((entries) => {
+      setHistory(entries ?? []);
+      ensureMeals((entries ?? []).map((e) => e.meal_ids));
+    });
+  }, [profile.email, profile.password, ensureMeals]);
 
   const { futureEntries, pastEntries } = useMemo(() => {
     const todayKey = toLocalDateKey(new Date());
@@ -65,7 +69,7 @@ export default function MealHistoryScreen() {
   const dailyTarget = getNutrition(profile).dailyTarget ?? 2000;
 
   function renderDayCard(entry: MealHistoryEntry, isFuture: boolean) {
-    const meals = planMeals(entry.meal_ids);
+    const meals = planMeals(entry.meal_ids, known);
     const dayTotal = meals.reduce((sum, m) => sum + m.totalCalories, 0);
     const over = dayTotal > dailyTarget;
 

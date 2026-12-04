@@ -9,6 +9,13 @@ export function toLocalDateKey(date: Date) {
 
 // Defines the canonical display and iteration order for meal categories across all screens
 export const CATEGORY_ORDER: MealCategory[] = ['breakfast', 'lunch', 'dinner', 'snack'];
+// Share of the daily calorie target given to each category.
+export const CALORIE_SPLIT: Record<MealCategory, number> = {
+  breakfast: 0.25,
+  lunch: 0.35,
+  dinner: 0.3,
+  snack: 0.1,
+};
 export const CATEGORY_LABELS: Record<MealCategory, string> = {
   breakfast: 'Breakfast',
   lunch: 'Lunch',
