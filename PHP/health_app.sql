@@ -24,6 +24,19 @@ SET time_zone = "+00:00";
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `favorite_recipes`
+-- (FatSecret recipe ids only: FatSecret does not allow storing the rest of a recipe)
+--
+
+CREATE TABLE `favorite_recipes` (
+  `user_email` varchar(255) NOT NULL,
+  `recipe_id` bigint(20) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `meal_history`
 --
 
@@ -59,6 +72,12 @@ CREATE TABLE `users` (
 --
 
 --
+-- Indexes for table `favorite_recipes`
+--
+ALTER TABLE `favorite_recipes`
+  ADD PRIMARY KEY (`user_email`,`recipe_id`);
+
+--
 -- Indexes for table `meal_history`
 --
 ALTER TABLE `meal_history`
@@ -92,6 +111,12 @@ ALTER TABLE `users`
 --
 -- Constraints for dumped tables
 --
+
+--
+-- Constraints for table `favorite_recipes`
+--
+ALTER TABLE `favorite_recipes`
+  ADD CONSTRAINT `fk_favorite_recipes_user` FOREIGN KEY (`user_email`) REFERENCES `users` (`email`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `meal_history`
