@@ -387,6 +387,15 @@ export default function RecipesScreen() {
       </TouchableOpacity>
 
       {profile.email ? (
+        <>
+        <TouchableOpacity
+          accessibilityRole="button"
+          onPress={() => router.push('/favorites')}
+          style={[styles.historyLink, { borderColor: colors.border }]}
+        >
+          <Feather name="heart" size={19} color={colors.primaryText} />
+          <Text style={[styles.historyText, { color: colors.primaryText }]}>{t("Favourite recipes")}</Text>
+        </TouchableOpacity>
         <TouchableOpacity
           accessibilityRole="button"
           onPress={() => router.push('/meal-history')}
@@ -395,6 +404,7 @@ export default function RecipesScreen() {
           <Feather name="clock" size={19} color={colors.primaryText} />
           <Text style={[styles.historyText, { color: colors.primaryText }]}>{t("View Meal History")}</Text>
         </TouchableOpacity>
+        </>
       ) : null}
     </ScrollView>
 

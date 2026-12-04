@@ -1,12 +1,13 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-import { BackHeader, Card, heading, Pill } from '@/components/ui/kit';
+import { BackHeader, Button, Card, heading, Pill } from '@/components/ui/kit';
 import { Colors } from '@/constants/theme';
 import { useLanguage } from '@/contexts/language-context';
+import { useProfile } from '@/contexts/profile-context';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { fetchRecipeDetail, RecipeDetail } from '@/lib/api';
+import { fetchRecipeDetail, getFavoriteIds, RecipeDetail, saveFavorite } from '@/lib/api';
 
 // How to cook one FatSecret recipe. Opened from the book button of a recipe on the Recipes tab.
 export default function RecipeScreen() {
@@ -27,6 +28,29 @@ export default function RecipeScreen() {
       cancelled = true;
     };
   }, [id, language]);
+
+  // Whether this recipe is one of the user's favourites; null = unknown (logged out or not loaded).
+  const { profile } = useProfile();
+  const [favorite, setFavorite] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!profile.email) return;
+    let cancelled = false;
+    getFavoriteIds(profile.email, profile.password).then((ids) => {
+      if (!cancelled && ids) setFavorite(ids.includes(Number(id)));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [profile.email, profile.password, id]);
+
+  async function toggleFavorite() {
+    const next = !favorite;
+    setFavorite(next);
+    if (!(await saveFavorite(profile.email, profile.password, Number(id), next))) {
+      setFavorite(!next);
+      Alert.alert(t("Favourites not saved"), t("Check your connection and try again."));
+    }
+  }
 
   const pill = (label: string) => <Pill label={label} bg={colors.cardMuted} fg={colors.tertiaryText} />;
 
@@ -59,6 +83,16 @@ export default function RecipeScreen() {
             {recipe.cookMinutes ? pill(t("{n} min cook", { n: recipe.cookMinutes })) : null}
             {recipe.servings ? pill(t("{n} servings", { n: recipe.servings })) : null}
           </View>
+
+          {favorite !== null ? (
+            <Button
+              label={favorite ? t("Remove from favourites") : t("Add to favourites")}
+              icon="heart"
+              variant={favorite ? 'secondary' : 'primary'}
+              onPress={toggleFavorite}
+              style={styles.block}
+            />
+          ) : null}
 
           <Card style={styles.block}>
             <Text style={[heading(17), styles.blockTitle, { color: colors.text }]} accessibilityRole="header">

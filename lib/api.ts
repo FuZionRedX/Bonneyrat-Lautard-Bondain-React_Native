@@ -103,6 +103,24 @@ export function fetchRecipes(
   return postJson("recipes.php", { ...query, lang });
 }
 
+// A favourite recipe: a FatSecret recipe that belongs to no meal category.
+export type FavoriteRecipe = Omit<Meal, "category">;
+
+// The user's favourite recipe ids, newest first. null = could not load.
+export function getFavoriteIds(email: string, password: string): Promise<number[] | null> {
+  return postJson("get_favorites.php", { email, password });
+}
+
+// The user's favourite recipes with name, kcal and photo, newest first. null = could not load.
+export function getFavoriteRecipes(email: string, password: string, lang: Language): Promise<FavoriteRecipe[] | null> {
+  return postJson("get_favorites.php", { email, password, details: true, lang });
+}
+
+export async function saveFavorite(email: string, password: string, recipeId: number, favorite: boolean): Promise<boolean> {
+  const data = await postJson<{ success: boolean }>("save_favorite.php", { email, password, recipe_id: recipeId, favorite });
+  return !!data?.success;
+}
+
 // One FatSecret recipe with how to cook it (the recipe page).
 export interface RecipeDetail extends Omit<Meal, "category"> {
   directions: string[];
