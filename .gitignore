@@ -44,3 +44,5 @@ app-example
 
 .md
 .claude
+# FatSecret API keys (copy PHP/fatsecret_keys.example.php)
+PHP/fatsecret_keys.php
