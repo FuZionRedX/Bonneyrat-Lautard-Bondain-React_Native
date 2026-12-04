@@ -20,3 +20,5 @@ jobs:
       - run: npm test
       - name: PHP syntax
         run: for f in PHP/*.php; do php -l "$f"; done
+      - name: PHP tests
+        run: php PHP/tests/metric_test.php
