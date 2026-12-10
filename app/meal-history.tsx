@@ -1,23 +1,21 @@
-import { Stack, useRouter } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
+import { Stack, useFocusEffect, useRouter } from 'expo-router';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
-  ScrollView,
+  SectionList,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 
-import { BackHeader, Card, CapsLabel, categoryColors, heading, MealThumb, Pill, ProgressBar } from '@/components/ui/kit';
+import { BackHeader, Card, CapsLabel, categoryColors, ErrorRetry, heading, MealThumb, Pill, ProgressBar, useThemeColors } from '@/components/ui';
 import { getMealHistory, MealHistoryEntry } from '@/lib/api';
-import { getNutrition } from '@/lib/nutrition';
+import { DEFAULT_DAILY_KCAL, getNutrition } from '@/lib/nutrition';
 import { CATEGORY_LABELS, toLocalDateKey } from '@/constants/meals';
 import { planMeals, useMealPlan } from '@/contexts/meal-plan-context';
 import { useProfile } from '@/contexts/profile-context';
-import { Colors } from '@/constants/theme';
 import { useLanguage } from '@/contexts/language-context';
-import { useColorScheme } from '@/hooks/use-color-scheme';
 
 // saved_at is the server's local "YYYY-MM-DD HH:MM:SS"; the "T" makes every JS engine parse it as local time.
 function formatDate(dateStr: string, locale: string) {
@@ -32,21 +30,28 @@ function formatDate(dateStr: string, locale: string) {
 export default function MealHistoryScreen() {
   const router = useRouter();
   const { profile } = useProfile();
-  const colorScheme = useColorScheme() ?? 'light';
-  const colors = Colors[colorScheme];
+  const colors = useThemeColors();
   const { locale, t } = useLanguage();
 
   const { known, ensureMeals } = useMealPlan();
-  const [history, setHistory] = useState<MealHistoryEntry[] | null>(null);
-  const loading = !!profile.email && history === null;
+  // undefined = loading, null = could not load (never shown as "no history").
+  const [history, setHistory] = useState<MealHistoryEntry[] | null | undefined>(undefined);
+  const loading = !!profile.email && history === undefined;
 
-  useEffect(() => {
+  // Reloaded each time the page is shown, so a day planned meanwhile shows up.
+  const load = useCallback(() => {
     if (!profile.email) return;
+    let cancelled = false;
     getMealHistory(profile.email, profile.password).then((entries) => {
-      setHistory(entries ?? []);
-      ensureMeals((entries ?? []).map((e) => e.meal_ids));
+      if (cancelled) return;
+      setHistory(entries);
+      if (entries) ensureMeals(entries.map((e) => e.meal_ids));
     });
+    return () => {
+      cancelled = true;
+    };
   }, [profile.email, profile.password, ensureMeals]);
+  useFocusEffect(load);
 
   const { futureEntries, pastEntries } = useMemo(() => {
     const todayKey = toLocalDateKey(new Date());
@@ -66,7 +71,7 @@ export default function MealHistoryScreen() {
     return { futureEntries: future, pastEntries: past };
   }, [history]);
 
-  const dailyTarget = getNutrition(profile).dailyTarget ?? 2000;
+  const dailyTarget = getNutrition(profile).dailyTarget ?? DEFAULT_DAILY_KCAL;
 
   function renderDayCard(entry: MealHistoryEntry, isFuture: boolean) {
     const meals = planMeals(entry.meal_ids, known);
@@ -74,7 +79,7 @@ export default function MealHistoryScreen() {
     const over = dayTotal > dailyTarget;
 
     return (
-      <Card key={entry.saved_at} style={styles.dayCard}>
+      <Card style={styles.dayCard}>
         <View style={styles.dayHeader}>
           <View style={styles.flex}>
             <Text style={[heading(17), { color: colors.text }]}>
@@ -108,40 +113,50 @@ export default function MealHistoryScreen() {
     );
   }
 
+  const sections = [
+    { title: t("Upcoming"), isFuture: true, data: futureEntries },
+    { title: futureEntries.length > 0 ? t("Today & Past") : t("History"), isFuture: false, data: pastEntries },
+  ].filter((section) => section.data.length > 0);
+
   return (
-    <ScrollView
+    <SectionList
       style={[styles.flex, { backgroundColor: colors.screenBackground }]}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
-    >
-      <Stack.Screen options={{ headerShown: false }} />
-      <BackHeader title={t("Meal History")} onBack={() => router.back()} backLabel={t("Go back")} />
-
-      {loading && <ActivityIndicator size="large" color={colors.primary} style={styles.loader} />}
-
-      {!loading && futureEntries.length === 0 && pastEntries.length === 0 && (
-        <Card style={[styles.dayCard, styles.empty]}>
-          <Image source={require('@/assets/images/food/parfait.png')} style={styles.emptyImage} accessible={false} />
-          <Text style={[styles.emptyText, { color: colors.tertiaryText }]}>
-            {t("No meal history yet. Your saved meal plans will appear here.")}
-          </Text>
-        </Card>
-      )}
-
-      {!loading && futureEntries.length > 0 && (
+      stickySectionHeadersEnabled={false}
+      sections={sections}
+      keyExtractor={(entry) => entry.saved_at}
+      renderSectionHeader={({ section }) => <CapsLabel style={styles.sectionTitle}>{section.title}</CapsLabel>}
+      renderItem={({ item, section }) => renderDayCard(item, section.isFuture)}
+      ListHeaderComponent={
         <>
-          <CapsLabel style={styles.sectionTitle}>{t("Upcoming")}</CapsLabel>
-          {futureEntries.map((entry) => renderDayCard(entry, true))}
-        </>
-      )}
+          <Stack.Screen options={{ headerShown: false }} />
+          <BackHeader title={t("Meal History")} onBack={() => router.back()} backLabel={t("Go back")} />
 
-      {!loading && pastEntries.length > 0 && (
-        <>
-          <CapsLabel style={styles.sectionTitle}>{futureEntries.length > 0 ? t("Today & Past") : t("History")}</CapsLabel>
-          {pastEntries.map((entry) => renderDayCard(entry, false))}
+          {loading && <ActivityIndicator size="large" color={colors.primary} style={styles.loader} />}
+
+          {history === null && (
+            <ErrorRetry
+              message={t("Could not load your meal history. Check that XAMPP is running and try again.")}
+              onRetry={() => {
+                setHistory(undefined);
+                load();
+              }}
+            />
+          )}
         </>
-      )}
-    </ScrollView>
+      }
+      ListEmptyComponent={
+        history ? (
+          <Card style={[styles.dayCard, styles.empty]}>
+            <Image source={require('@/assets/images/food/parfait.png')} style={styles.emptyImage} accessible={false} />
+            <Text style={[styles.emptyText, { color: colors.tertiaryText }]}>
+              {t("No meal history yet. Your saved meal plans will appear here.")}
+            </Text>
+          </Card>
+        ) : undefined
+      }
+    />
   );
 }
 
