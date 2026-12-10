@@ -158,7 +158,7 @@ export default function RecipesScreen() {
   const categoryMeals = allMealsByCategory[activeCategory];
   const activeIds = selectedByCategory[activeCategory] ?? [];
 
-  const showRecipes = needsWeightLoss && categoryTargets && suggestedCombo;
+  const showRecipes = categoryTargets && suggestedCombo;
 
   const header = (
     <>
@@ -175,7 +175,7 @@ export default function RecipesScreen() {
           }
           onRetry={retry}
         />
-      ) : !catalogue && hasMetrics && needsWeightLoss ? (
+      ) : !catalogue && hasMetrics ? (
         <ActivityIndicator style={styles.block} color={colors.primary} />
       ) : null}
 
@@ -203,7 +203,7 @@ export default function RecipesScreen() {
         </View>
       </Card>
 
-      {needsWeightLoss && categoryTargets && suggestedCombo && (
+      {categoryTargets && suggestedCombo && (
         <>
           <View style={[styles.combo, { backgroundColor: colors.primaryLight, borderColor: colors.border }]}>
             <View style={styles.comboHead}>
@@ -360,7 +360,7 @@ export default function RecipesScreen() {
         </Card>
       )}
 
-      {hasMetrics && needsWeightLoss && selectedMeals.length === 0 && (
+      {hasMetrics && catalogue && CATEGORY_ORDER.every((c) => catalogue[c].length === 0) && (
         <Card style={[styles.block, styles.empty]}>
           <Text style={[styles.emptyText, { color: colors.tertiaryText }]}>{t("No matching meals found for your calorie targets.")}</Text>
         </Card>
