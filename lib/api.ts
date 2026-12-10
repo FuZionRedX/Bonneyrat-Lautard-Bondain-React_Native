@@ -26,15 +26,15 @@ function resolveWebApiBase() {
 // In dev, hostUri is "<PC IP>:8081" (the Metro server the phone already reached), and XAMPP runs on that same PC.
 const devHost = Constants.expoConfig?.hostUri?.split(":")[0];
 
-export const API_BASE =
+const API_BASE =
   Platform.OS === "web"
     ? resolveWebApiBase()
     : process.env.EXPO_PUBLIC_API_BASE_URL ||
       (devHost ? `http://${devHost}/health_app` : NATIVE_DEFAULT_API_BASE);
 
-export type GetProfileResponse = Omit<ProfileData, "password">;
+type GetProfileResponse = Omit<ProfileData, "password">;
 
-export type LoginProfileResponse =
+type LoginProfileResponse =
   | { status: "connected"; profile: GetProfileResponse }
   | { status: "not_found" }
   | { status: "wrong_password" };
@@ -47,6 +47,8 @@ export async function saveProfile(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(profile),
   });
+  // 409 carries { error: "email_taken" } for the form to show.
+  if (!res.ok && res.status !== 409) throw new Error(`save_profile.php: HTTP ${res.status}`);
   return res.json();
 }
 
@@ -59,6 +61,7 @@ export async function loginProfile(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password }),
   });
+  if (!res.ok) throw new Error(`get_profile.php: HTTP ${res.status}`);
 
   const data = await res.json();
 
@@ -140,83 +143,25 @@ export interface MealHistoryEntry {
   saved_at: string;
 }
 
-export async function saveMealHistory(
-  email: string,
-  password: string,
-  mealIds: PlanSelection,
-  savedAt?: string,
-): Promise<boolean> {
-  try {
-    const payload: Record<string, unknown> = {
-      email,
-      password,
-      meal_ids: mealIds,
-    };
-    if (savedAt) payload.saved_at = savedAt;
-    const res = await fetch(`${API_BASE}/save_meal_history.php`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json();
-    return !!data.success;
-  } catch {
-    return false;
-  }
+// savedAt: the plan's local day, "YYYY-MM-DD".
+export async function saveMealHistory(email: string, password: string, mealIds: PlanSelection, savedAt: string): Promise<boolean> {
+  const data = await postJson<{ success: boolean }>("save_meal_history.php", { email, password, meal_ids: mealIds, saved_at: savedAt });
+  return !!data?.success;
 }
 
 // null = could not load (offline, server error, wrong password). Never [] on failure:
 // callers must not mistake a failed load for "no saved plans".
-export async function getMealHistory(
-  email: string,
-  password: string,
-): Promise<MealHistoryEntry[] | null> {
-  try {
-    const res = await fetch(`${API_BASE}/get_meal_history.php`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
-    });
-    const data = await res.json();
-    return Array.isArray(data) ? (data as MealHistoryEntry[]) : null;
-  } catch {
-    return null;
-  }
+export async function getMealHistory(email: string, password: string): Promise<MealHistoryEntry[] | null> {
+  const data = await postJson<MealHistoryEntry[]>("get_meal_history.php", { email, password });
+  return Array.isArray(data) ? data : null;
 }
 
-export async function deleteAccount(
-  email: string,
-  password: string,
-): Promise<boolean> {
-  try {
-    const res = await fetch(`${API_BASE}/delete_account.php`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
-    });
-
-    const data = await res.json();
-    return !!data.success;
-  } catch {
-    return false;
-  }
+export async function deleteAccount(email: string, password: string): Promise<boolean> {
+  const data = await postJson<{ success: boolean }>("delete_account.php", { email, password });
+  return !!data?.success;
 }
 
-export async function changePassword(
-  email: string,
-  password: string,
-  newPassword: string,
-): Promise<boolean> {
-  try {
-    const res = await fetch(`${API_BASE}/change_password.php`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password, new_password: newPassword }),
-    });
-
-    const data = await res.json();
-    return !!data.success;
-  } catch {
-    return false;
-  }
+export async function changePassword(email: string, password: string, newPassword: string): Promise<boolean> {
+  const data = await postJson<{ success: boolean }>("change_password.php", { email, password, new_password: newPassword });
+  return !!data?.success;
 }
