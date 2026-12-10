@@ -1,13 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
+  FlatList,
   Image,
   Linking,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 
@@ -18,38 +18,44 @@ import {
   Card,
   CapsLabel,
   categoryColors,
+  ErrorRetry,
   heading,
   MealThumb,
   ScreenTitle,
   SectionHeader,
   Sheet,
   softShadow,
-} from '@/components/ui/kit';
-import { Colors } from '@/constants/theme';
+  useThemeColors,
+  PRESSED,
+} from '@/components/ui';
 import { saveMealHistory } from '@/lib/api';
-import { CALORIE_SPLIT, CATEGORY_LABELS, CATEGORY_ORDER, toLocalDateKey } from '@/constants/meals';
+import { CATEGORY_LABELS, CATEGORY_ORDER, toLocalDateKey } from '@/constants/meals';
 import { getNutrition } from '@/lib/nutrition';
 import { findBestGlobalCombo, planWeek } from '@/lib/suggest';
 import { Meal, MealCategory, useMealPlan } from '@/contexts/meal-plan-context';
 import { useProfile } from '@/contexts/profile-context';
 import { useLanguage } from '@/contexts/language-context';
-import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useRouter } from 'expo-router';
 
 const NO_MEALS: Record<MealCategory, Meal[]> = { breakfast: [], lunch: [], dinner: [], snack: [] };
 
+// A suggested combo as the recipe ids a plan stores.
+const comboIds = (combo: Record<MealCategory, Meal[]>) =>
+  Object.fromEntries(CATEGORY_ORDER.map((c) => [c, combo[c].map((m) => m.id)])) as Record<MealCategory, number[]>;
+
 export default function RecipesScreen() {
   const router = useRouter();
   const { profile } = useProfile();
-  const colorScheme = useColorScheme() ?? 'light';
-  const colors = Colors[colorScheme];
+  const colors = useThemeColors();
   const { t } = useLanguage();
-  const { selectedByCategory, setSelectedByCategory, selectedMeals, planDate, loadFailed, history, catalogue, catalogueFailed } =
+  const { selectedByCategory, setSelectedByCategory, selectedMeals, planDate, loadFailed, saveFailed, retry, history, categoryTargets, catalogue, catalogueFailed } =
     useMealPlan();
 
   const [showApplyModal, setShowApplyModal] = useState(false);
   const [showWeekConfirm, setShowWeekConfirm] = useState(false);
   const [showWeekModal, setShowWeekModal] = useState(false);
+  const [showWeekError, setShowWeekError] = useState(false);
+  const [showUnselectConfirm, setShowUnselectConfirm] = useState(false);
   const [activeCategory, setActiveCategory] = useState<MealCategory>('breakfast');
 
   // Per-category list of sorted meal-id arrays used in the last 7 days,
@@ -72,36 +78,21 @@ export default function RecipesScreen() {
 
   const { bmi, bmr, needsWeightLoss, dailyTarget: dailyCalories } = getNutrition(profile);
 
-  const categoryTargets = useMemo(() => {
-    if (dailyCalories === null) return null;
-    return CATEGORY_ORDER.reduce<Record<MealCategory, number>>((acc, category) => {
-      acc[category] = Math.round(dailyCalories * CALORIE_SPLIT[category]);
-      return acc;
-    }, { breakfast: 0, lunch: 0, dinner: 0, snack: 0 });
-  }, [dailyCalories]);
-
   // FatSecret recipes grouped by category, already under each category's target.
   const allMealsByCategory = catalogue ?? NO_MEALS;
 
-  const suggestedCombo = useMemo(() => {
-    if (!categoryTargets || !dailyCalories || !catalogue) return null;
-    return findBestGlobalCombo(allMealsByCategory, categoryTargets, dailyCalories, recentHistory);
-  }, [categoryTargets, dailyCalories, catalogue, allMealsByCategory, recentHistory]);
-
-  const suggestedComboCalories = useMemo(() => {
-    if (!suggestedCombo) return 0;
-    return CATEGORY_ORDER.reduce(
-      (total, cat) => total + suggestedCombo[cat].reduce((s, m) => s + m.totalCalories, 0),
-      0,
-    );
-  }, [suggestedCombo]);
+  // No useMemo: the React Compiler (app.json) memoizes these.
+  const suggestedCombo =
+    categoryTargets && dailyCalories && catalogue
+      ? findBestGlobalCombo(allMealsByCategory, categoryTargets, dailyCalories, recentHistory)
+      : null;
+  const suggestedComboCalories = suggestedCombo
+    ? CATEGORY_ORDER.reduce((total, cat) => total + suggestedCombo[cat].reduce((s, m) => s + m.totalCalories, 0), 0)
+    : 0;
 
   function applySuggestedCombo() {
     if (!suggestedCombo) return;
-    const next: Partial<Record<MealCategory, number[]>> = {};
-    CATEGORY_ORDER.forEach((category) => {
-      next[category] = suggestedCombo[category].map((m) => m.id);
-    });
+    const next = comboIds(suggestedCombo);
     // Foods the user added themselves stay; MealPlanProvider saves today's plan.
     setSelectedByCategory((prev) => ({ ...next, custom: prev.custom }));
     setShowApplyModal(true);
@@ -123,24 +114,20 @@ export default function RecipesScreen() {
       const date = new Date(today);
       date.setDate(today.getDate() + i);
       const dateKey = toLocalDateKey(date);
-      const next: Partial<Record<MealCategory, number[]>> = {};
-      CATEGORY_ORDER.forEach((category) => {
-        next[category] = combo[category].map((m) => m.id);
-      });
+      const next = comboIds(combo);
       if (dateKey === planDate) {
         setSelectedByCategory((prev) => ({ ...next, custom: prev.custom }));
       } else {
-        saves.push(saveMealHistory(profile.email, profile.password, next, dateKey));
+        // Keep foods the user typed in for that day, as for the day on screen.
+        const custom = history?.find((e) => e.saved_at.slice(0, 10) === dateKey)?.meal_ids.custom;
+        saves.push(saveMealHistory(profile.email, profile.password, { ...next, custom }, dateKey));
       }
     });
     Promise.all(saves).then((results) => {
       if (results.every(Boolean)) {
         setShowWeekModal(true);
       } else {
-        Alert.alert(
-          t("Week plan not saved"),
-          t("Some days could not be saved. Check your connection and try again."),
-        );
+        setShowWeekError(true);
       }
     });
   }
@@ -171,24 +158,23 @@ export default function RecipesScreen() {
   const categoryMeals = allMealsByCategory[activeCategory];
   const activeIds = selectedByCategory[activeCategory] ?? [];
 
-  return (
+  const showRecipes = needsWeightLoss && categoryTargets && suggestedCombo;
+
+  const header = (
     <>
-    <ScrollView
-      style={[styles.container, { backgroundColor: colors.screenBackground }]}
-      contentContainerStyle={styles.content}
-      showsVerticalScrollIndicator={false}
-    >
       <ScreenTitle title={t("Recipes")} subtitle={t("BMI and BMR based recommendations")} />
 
-      {loadFailed ? (
-        <Text style={[styles.syncWarning, { color: colors.dangerText }]}>
-          {t("Could not reach the server. Changes to this day are not saved.")}
-        </Text>
-      ) : null}
-      {catalogueFailed ? (
-        <Text style={[styles.syncWarning, { color: colors.dangerText }]}>
-          {t("Could not load recipes. Check that XAMPP is running and try again.")}
-        </Text>
+      {catalogueFailed || loadFailed || saveFailed ? (
+        <ErrorRetry
+          message={
+            catalogueFailed
+              ? t("Could not load recipes. Check that XAMPP is running and try again.")
+              : loadFailed
+                ? t("Could not reach the server. Changes to this day are not saved.")
+                : t("Could not save this day. Check that XAMPP is running.")
+          }
+          onRetry={retry}
+        />
       ) : !catalogue && hasMetrics && needsWeightLoss ? (
         <ActivityIndicator style={styles.block} color={colors.primary} />
       ) : null}
@@ -251,9 +237,9 @@ export default function RecipesScreen() {
             title={t("Recipes")}
             right={
               selectedMeals.length > 0 ? (
-                <TouchableOpacity accessibilityRole="button" onPress={() => setSelectedByCategory({})} hitSlop={10} style={styles.unselect}>
+                <Pressable accessibilityRole="button" onPress={() => setShowUnselectConfirm(true)} hitSlop={10} style={({ pressed }) => [styles.unselect, pressed && PRESSED]}>
                   <Text style={[styles.unselectText, { color: colors.secondaryText }]}>{t("Unselect All")}</Text>
-                </TouchableOpacity>
+                </Pressable>
               ) : undefined
             }
           />
@@ -262,15 +248,12 @@ export default function RecipesScreen() {
               const active = category === activeCategory;
               const count = (selectedByCategory[category] ?? []).length;
               return (
-                <TouchableOpacity
+                <Pressable
                   key={category}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: active }}
                   onPress={() => setActiveCategory(category)}
-                  style={[
-                    styles.tab,
-                    active ? { backgroundColor: colors.text } : [{ backgroundColor: colors.cardBackground }, softShadow(colors)],
-                  ]}
+                  style={({ pressed }) => [styles.tab, active ? { backgroundColor: colors.text } : [{ backgroundColor: colors.cardBackground }, softShadow(colors)], pressed && PRESSED]}
                 >
                   <Text style={[styles.tabText, { color: active ? colors.screenBackground : colors.tertiaryText }]}>
                     {t(CATEGORY_LABELS[category])}
@@ -280,70 +263,73 @@ export default function RecipesScreen() {
                       <Text style={[styles.tabCountText, { color: colors.onPrimary }]}>{count}</Text>
                     </View>
                   ) : null}
-                </TouchableOpacity>
+                </Pressable>
               );
             })}
           </ScrollView>
           <Text style={[styles.tabHint, { color: colors.secondaryText }]}>
             {t("Target: {kcal} kcal · {n} options", { kcal: categoryTargets[activeCategory], n: categoryMeals.length })}
           </Text>
+        </>
+      )}
+    </>
+  );
 
-          <View style={styles.options}>
-            {categoryMeals.map((meal) => {
-              const selected = activeIds.includes(meal.id);
-              return (
-                <View
-                  key={meal.id}
-                  style={[
-                    styles.option,
-                    selected
-                      ? { backgroundColor: colors.selectedBackground, borderColor: colors.primary }
-                      : [{ backgroundColor: colors.cardBackground, borderColor: 'transparent' }, softShadow(colors)],
-                  ]}
-                >
-                <TouchableOpacity
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: selected }}
-                  activeOpacity={0.8}
-                  style={styles.optionSelect}
-                  onPress={() =>
-                    setSelectedByCategory((previous) => {
-                      const prev = previous[activeCategory] ?? [];
-                      const next = prev.includes(meal.id) ? prev.filter((id) => id !== meal.id) : [...prev, meal.id];
-                      return { ...previous, [activeCategory]: next };
-                    })
-                  }
-                >
-                  <MealThumb meal={meal} size={64} />
-                  <View style={styles.flex}>
-                    <Text style={[styles.optionName, { color: colors.text }]}>{meal.name}</Text>
-                    <Text style={[styles.optionMeta, { color: colors.secondaryText }]}>
-                      {t("{n} ingredients", { n: meal.ingredients.length })} · {meal.totalCalories} kcal
-                    </Text>
-                  </View>
-                  <View
-                    style={[
-                      styles.check,
-                      selected ? { backgroundColor: colors.primary, borderColor: colors.primary } : { borderColor: colors.border },
-                    ]}
-                  >
-                    <Feather name={selected ? 'check' : 'plus'} size={16} color={selected ? colors.onPrimary : colors.secondaryText} />
-                  </View>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  accessibilityLabel={t("How to make {name}", { name: meal.name })}
-                  hitSlop={8}
-                  onPress={() => router.push({ pathname: '/recipe', params: { id: meal.id } })}
-                  style={[styles.check, { borderColor: colors.border }]}
-                >
-                  <Feather name="book-open" size={16} color={colors.primaryText} />
-                </TouchableOpacity>
-                </View>
-              );
-            })}
+  const renderOption = ({ item: meal }: { item: Meal }) => {
+    const selected = activeIds.includes(meal.id);
+    return (
+      <View
+        style={[
+          styles.option,
+          selected
+            ? { backgroundColor: colors.selectedBackground, borderColor: colors.primary }
+            : [{ backgroundColor: colors.cardBackground, borderColor: 'transparent' }, softShadow(colors)],
+        ]}
+      >
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: selected }}
+          style={({ pressed }) => [styles.optionSelect, pressed && PRESSED]}
+          onPress={() =>
+            setSelectedByCategory((previous) => {
+              const prev = previous[activeCategory] ?? [];
+              const next = prev.includes(meal.id) ? prev.filter((id) => id !== meal.id) : [...prev, meal.id];
+              return { ...previous, [activeCategory]: next };
+            })
+          }
+        >
+          <MealThumb meal={meal} size={64} />
+          <View style={styles.flex}>
+            <Text style={[styles.optionName, { color: colors.text }]}>{meal.name}</Text>
+            <Text style={[styles.optionMeta, { color: colors.secondaryText }]}>
+              {t("{n} ingredients", { n: meal.ingredients.length })} · {meal.totalCalories} kcal
+            </Text>
           </View>
+          <View
+            style={[
+              styles.check,
+              selected ? { backgroundColor: colors.primary, borderColor: colors.primary } : { borderColor: colors.border },
+            ]}
+          >
+            <Feather name={selected ? 'check' : 'plus'} size={16} color={selected ? colors.onPrimary : colors.secondaryText} />
+          </View>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("How to make {name}", { name: meal.name })}
+          hitSlop={8}
+          onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: meal.id } })}
+          style={({ pressed }) => [styles.check, { borderColor: colors.border }, pressed && PRESSED]}
+        >
+          <Feather name="book-open" size={16} color={colors.primaryText} />
+        </Pressable>
+      </View>
+    );
+  };
 
+  const footer = (
+    <>
+      {showRecipes && (
           <View style={[styles.finalPlan, { backgroundColor: colors.tipBackground }]}>
             <CapsLabel color={colors.tipLabel}>{t("Final Daily Meal Plan")}</CapsLabel>
             {selectedMeals.map((meal) => {
@@ -362,7 +348,6 @@ export default function RecipesScreen() {
               <Text style={[heading(20), { color: colors.brandLime }]}>{finalPlanCalories} kcal</Text>
             </View>
           </View>
-        </>
       )}
 
       {!hasMetrics && (
@@ -382,31 +367,75 @@ export default function RecipesScreen() {
       )}
 
       {/* Required by the FatSecret free plan. */}
-      <TouchableOpacity accessibilityRole="link" onPress={() => Linking.openURL('https://www.fatsecret.com')} style={styles.attribution}>
+      <Pressable accessibilityRole="link" onPress={() => Linking.openURL('https://www.fatsecret.com')} style={({ pressed }) => [styles.attribution, pressed && PRESSED]}>
         <Text style={[styles.attributionText, { color: colors.secondaryText }]}>Powered by fatsecret</Text>
-      </TouchableOpacity>
+      </Pressable>
 
       {profile.email ? (
         <>
-        <TouchableOpacity
+        <Pressable
           accessibilityRole="button"
           onPress={() => router.push('/favorites')}
-          style={[styles.historyLink, { borderColor: colors.border }]}
+          style={({ pressed }) => [styles.historyLink, { borderColor: colors.border }, pressed && PRESSED]}
         >
           <Feather name="heart" size={19} color={colors.primaryText} />
           <Text style={[styles.historyText, { color: colors.primaryText }]}>{t("Favourite recipes")}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
+        </Pressable>
+        <Pressable
           accessibilityRole="button"
           onPress={() => router.push('/meal-history')}
-          style={[styles.historyLink, { borderColor: colors.border }]}
+          style={({ pressed }) => [styles.historyLink, { borderColor: colors.border }, pressed && PRESSED]}
         >
           <Feather name="clock" size={19} color={colors.primaryText} />
           <Text style={[styles.historyText, { color: colors.primaryText }]}>{t("View Meal History")}</Text>
-        </TouchableOpacity>
+        </Pressable>
         </>
       ) : null}
-    </ScrollView>
+    </>
+  );
+
+  return (
+    <>
+    <FlatList
+      style={[styles.container, { backgroundColor: colors.screenBackground }]}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+      data={showRecipes ? categoryMeals : []}
+      keyExtractor={(meal) => String(meal.id)}
+      renderItem={renderOption}
+      ListHeaderComponent={header}
+      ListFooterComponent={footer}
+    />
+
+    <Sheet
+      visible={showUnselectConfirm}
+      onClose={() => setShowUnselectConfirm(false)}
+      icon="trash-2"
+      tone="danger"
+      title={t("Unselect all recipes for this day?")}
+    >
+      <Button label={t("Cancel")} variant="secondary" onPress={() => setShowUnselectConfirm(false)} style={styles.flex} />
+      <Button
+        label={t("Unselect All")}
+        variant="danger"
+        onPress={() => {
+          setSelectedByCategory((prev) => ({ custom: prev.custom }));
+          setShowUnselectConfirm(false);
+        }}
+        style={styles.flex}
+      />
+    </Sheet>
+
+    <Sheet
+      visible={showWeekError}
+      onClose={() => setShowWeekError(false)}
+      icon="alert-triangle"
+      tone="danger"
+      title={t("Week plan not saved")}
+      message={t("Some days could not be saved. Check your connection and try again.")}
+    >
+      <Button label={t("OK")} onPress={() => setShowWeekError(false)} style={styles.flex} />
+    </Sheet>
 
     <Sheet
       visible={showApplyModal}
@@ -447,7 +476,6 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { paddingBottom: 24 },
   flex: { flex: 1 },
-  syncWarning: { marginHorizontal: 20, marginTop: 12, fontSize: 13, fontWeight: '600' },
   block: { marginHorizontal: 20, marginTop: 16 },
 
   stats: { flexDirection: 'row', gap: 8 },
@@ -473,10 +501,9 @@ const styles = StyleSheet.create({
   tabText: { fontSize: 14, fontWeight: '700' },
   tabCount: { minWidth: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
   tabCountText: { fontSize: 11, fontWeight: '800' },
-  tabHint: { marginHorizontal: 24, marginTop: 6, marginBottom: 10, fontSize: 13, fontWeight: '600' },
+  tabHint: { marginHorizontal: 24, marginTop: 6, fontSize: 13, fontWeight: '600' },
 
-  options: { paddingHorizontal: 20, gap: 10 },
-  option: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 20, borderWidth: 2 },
+  option: { marginHorizontal: 20, marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 20, borderWidth: 2 },
   optionSelect: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   optionName: { fontSize: 15, fontWeight: '700' },
   optionMeta: { fontSize: 12, marginTop: 3 },
