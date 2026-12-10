@@ -147,13 +147,6 @@ export default function RecipesScreen() {
       ? { bg: colors.breakfastBg, fg: colors.breakfastText, icon: 'target' as const }
       : { bg: colors.primaryLight, fg: colors.primaryText, icon: 'check-circle' as const };
 
-  const stat = (label: string, value: string) => (
-    <View style={[styles.stat, { backgroundColor: colors.cardMuted }]}>
-      <Text style={[styles.statLabel, { color: colors.secondaryText }]}>{label}</Text>
-      <Text style={[heading(20), { color: colors.text }]}>{value}</Text>
-    </View>
-  );
-
   const categoryMeals = allMealsByCategory[activeCategory];
   const activeIds = selectedByCategory[activeCategory] ?? [];
 
@@ -203,11 +196,14 @@ export default function RecipesScreen() {
         <Text style={[heading(16, 'bold'), { color: colors.text, marginBottom: 12 }]} accessibilityRole="header">
           {t("Your Health Baseline")}
         </Text>
-        <View style={styles.stats}>
-          {stat(t("BMI"), bmiLabel)}
-          {stat("BMR", bmrLabel)}
-          {stat(t("Target"), dailyCalories === null ? t("N/A") : dailyCalories.toLocaleString())}
-        </View>
+        <Text style={[styles.baseline, { color: colors.tertiaryText }]}>
+          {t("BMI")} <Text style={[styles.baselineValue, { color: colors.text }]}>{bmiLabel}</Text>
+          {"  ·  "}BMR <Text style={[styles.baselineValue, { color: colors.text }]}>{bmrLabel}</Text>
+          {"  ·  "}{t("Target")}{" "}
+          <Text style={[styles.baselineValue, { color: colors.text }]}>
+            {dailyCalories === null ? t("N/A") : `${dailyCalories.toLocaleString()} kcal`}
+          </Text>
+        </Text>
         <View style={[styles.advice, { backgroundColor: adviceTone.bg }]}>
           <Feather name={adviceTone.icon} size={18} color={adviceTone.fg} />
           <View style={styles.flex}>
@@ -477,9 +473,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   block: { marginHorizontal: 20, marginTop: 16 },
 
-  stats: { flexDirection: 'row', gap: 8 },
-  stat: { flex: 1, borderRadius: 16, padding: 10 },
-  statLabel: { fontSize: 11, fontWeight: '700' },
+  baseline: { fontSize: 14, lineHeight: 20 },
+  baselineValue: { fontWeight: '700' },
   advice: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', marginTop: 12, padding: 12, borderRadius: 16 },
   adviceTitle: { fontSize: 13, fontWeight: '800', marginBottom: 2 },
   adviceText: { fontSize: 13, lineHeight: 19 },
