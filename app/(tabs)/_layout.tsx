@@ -6,17 +6,15 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Feather from "@expo/vector-icons/Feather";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 
-import { Colors } from "@/constants/theme";
 import { useLanguage } from "@/contexts/language-context";
-import { useColorScheme } from "@/hooks/use-color-scheme";
+import { useThemeColors } from "@/components/ui";
 
 // Swipeable pager with a floating, rounded tab bar at the bottom: pages sit side
 // by side and follow the finger when swiping. Screens are created up front
 // (lazy: false), so switching never waits for a first render. The active tab
 // sits on a soft green pill that slides along as you swipe.
 export default function TabLayout() {
-  const colorScheme = useColorScheme() ?? "light";
-  const colors = Colors[colorScheme];
+  const colors = useThemeColors();
   const { t } = useLanguage();
   const insets = useSafeAreaInsets();
 

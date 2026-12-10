@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { AppState, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import Feather from '@expo/vector-icons/Feather';
 
@@ -13,22 +13,21 @@ import {
   ProgressRing,
   SectionHeader,
   softShadow,
-} from '@/components/ui/kit';
+  useThemeColors,
+  PRESSED,
+} from '@/components/ui';
 import { CATEGORY_ORDER, toLocalDateKey } from '@/constants/meals';
-import { Colors } from '@/constants/theme';
 import { useLanguage } from '@/contexts/language-context';
 import { planMeals, useMealPlan } from '@/contexts/meal-plan-context';
 import { getProfileInitials, useProfile } from '@/contexts/profile-context';
-import { getNutrition } from '@/lib/nutrition';
+import { DEFAULT_DAILY_KCAL, getNutrition } from '@/lib/nutrition';
 import news from '@/data/news.json';
-import { useColorScheme } from '@/hooks/use-color-scheme';
 
 const RECIPES_PER_DAY = 3;
 
 // Landing page: today's plan, then a tip, recipes and articles that change with the day.
 export default function HomeScreen() {
-  const colorScheme = useColorScheme() ?? 'light';
-  const colors = Colors[colorScheme];
+  const colors = useThemeColors();
   const { t, language, locale } = useLanguage();
   const { profile } = useProfile();
   const { selectedMeals, planDate, history, catalogue, known } = useMealPlan();
@@ -64,7 +63,7 @@ export default function HomeScreen() {
   const todayMeals = planDate === today ? selectedMeals : planMeals(todayIds, known);
   const planned = todayMeals.reduce((sum, m) => sum + m.totalCalories, 0);
   const mealCount = todayMeals.length;
-  const dailyTarget = getNutrition(profile).dailyTarget ?? 2000;
+  const dailyTarget = getNutrition(profile).dailyTarget ?? DEFAULT_DAILY_KCAL;
   const progress = planned / dailyTarget;
   const left = Math.max(dailyTarget - planned, 0);
   const initials = profile.fullName.trim() ? getProfileInitials(profile.fullName) : '';
@@ -84,26 +83,25 @@ export default function HomeScreen() {
             {firstName ? t('Hello, {name}', { name: firstName }) : t('Hello')}
           </Text>
         </View>
-        <TouchableOpacity
+        <Pressable
           onPress={() => router.navigate('/profile')}
           accessibilityRole="button"
           accessibilityLabel={t('Profile')}
-          style={[styles.avatar, { backgroundColor: colors.brandLime }]}
+          style={({ pressed }) => [styles.avatar, { backgroundColor: colors.brandLime }, pressed && PRESSED]}
         >
           {initials ? (
             <Text style={[heading(17), { color: '#06150D' }]}>{initials}</Text>
           ) : (
             <Feather name="user" size={22} color="#06150D" />
           )}
-        </TouchableOpacity>
+        </Pressable>
       </View>
 
-      <TouchableOpacity
-        activeOpacity={0.8}
+      <Pressable
         onPress={() => router.navigate('/planner')}
         accessibilityRole="button"
         accessibilityHint={t('Opens the Planner tab')}
-        style={styles.todayWrap}
+        style={({ pressed }) => [styles.todayWrap, pressed && PRESSED]}
       >
         <Card style={styles.todayCard}>
           <ProgressRing
@@ -135,7 +133,7 @@ export default function HomeScreen() {
             </View>
           </View>
         </Card>
-      </TouchableOpacity>
+      </Pressable>
 
       <View style={[styles.tipCard, { backgroundColor: colors.tipBackground }]}>
         <View style={styles.tipIcon}>
@@ -152,11 +150,10 @@ export default function HomeScreen() {
       <SectionHeader title={t('Recipes of the day')} actionLabel={t('See all')} onAction={() => router.navigate('/recipes')} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.recipeStrip}>
         {recipes.map((meal) => (
-          <TouchableOpacity
+          <Pressable
             key={`${meal.category}-${meal.id}`}
-            style={[styles.recipeCard, { backgroundColor: colors.cardBackground }, softShadow(colors)]}
+            style={({ pressed }) => [styles.recipeCard, { backgroundColor: colors.cardBackground }, softShadow(colors), pressed && PRESSED]}
             onPress={() => router.navigate('/recipes')}
-            activeOpacity={0.8}
             accessibilityRole="button"
             accessibilityLabel={`${meal.name}, ${meal.totalCalories} kcal`}
             accessibilityHint={t('Opens the Recipes tab')}
@@ -172,7 +169,7 @@ export default function HomeScreen() {
               </Text>
               <Text style={[styles.kcal, { color: colors.primaryText }]}>{meal.totalCalories} kcal</Text>
             </View>
-          </TouchableOpacity>
+          </Pressable>
         ))}
       </ScrollView>
       </>
@@ -183,11 +180,10 @@ export default function HomeScreen() {
         {content.articles.map((article, i) => {
           const open = openArticle === article.id;
           return (
-            <TouchableOpacity
+            <Pressable
               key={article.id}
-              style={[styles.article, { backgroundColor: colors.cardBackground }, softShadow(colors)]}
+              style={({ pressed }) => [styles.article, { backgroundColor: colors.cardBackground }, softShadow(colors), pressed && PRESSED]}
               onPress={() => setOpenArticle(open ? null : article.id)}
-              activeOpacity={0.8}
               accessibilityRole="button"
               accessibilityState={{ expanded: open }}
             >
@@ -202,7 +198,7 @@ export default function HomeScreen() {
               </View>
               <Text style={[styles.body, { color: colors.tertiaryText }]}>{open ? article.body : article.summary}</Text>
               <Text style={[styles.link, { color: colors.primaryText }]}>{open ? t('Show less') : t('Read more')}</Text>
-            </TouchableOpacity>
+            </Pressable>
           );
         })}
       </View>

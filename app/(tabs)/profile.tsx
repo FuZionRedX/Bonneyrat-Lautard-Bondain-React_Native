@@ -4,24 +4,23 @@ import React, { useEffect, useState } from "react";
 import {
   Image,
   KeyboardAvoidingView,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Feather from "@expo/vector-icons/Feather";
 
-import { Button, Card, CapsLabel, GroupCard, heading, ListRow, Pill, SectionHeader, softShadow } from "@/components/ui/kit";
+import { Button, Card, CapsLabel, GroupCard, heading, ListRow, Pill, SectionHeader, softShadow, useThemeColors, PRESSED } from "@/components/ui";
 import { getNutrition } from "@/lib/nutrition";
-import { Colors, LAST_PROFILE_EMAIL_KEY } from "@/constants/theme";
+import { LAST_PROFILE_EMAIL_KEY } from "@/constants/theme";
 import { useMealPlan } from "@/contexts/meal-plan-context";
-import { getProfileInitials, useProfile } from "@/contexts/profile-context";
+import { EMAIL_PATTERN, getProfileInitials, useProfile } from "@/contexts/profile-context";
 import { useLanguage } from "@/contexts/language-context";
-import { useColorScheme } from "@/hooks/use-color-scheme";
 
 type BmiMeta = {
   label: string;
@@ -87,8 +86,7 @@ const BMI_SEGMENTS = [
 export default function ProfileScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const colorScheme = useColorScheme() ?? "light";
-  const colors = Colors[colorScheme];
+  const colors = useThemeColors();
   const { t } = useLanguage();
   const { connectProfileByEmail, hasProcessedInput, logout, profile } =
     useProfile();
@@ -126,8 +124,7 @@ export default function ProfileScreen() {
       return;
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(trimmedEmail)) {
+    if (!EMAIL_PATTERN.test(trimmedEmail)) {
       setEmailError(t("Enter a valid email address (e.g. name@example.com)."));
       return;
     }
@@ -246,24 +243,24 @@ export default function ProfileScreen() {
               autoCapitalize="none"
               accessibilityLabel={t("Password")}
             />
-            <TouchableOpacity
+            <Pressable
               accessibilityRole="button"
               accessibilityLabel={showPassword ? t("Hide") : t("Show")}
-              style={styles.eyeButton}
+              style={({ pressed }) => [styles.eyeButton, pressed && PRESSED]}
               onPress={() => setShowPassword((prev) => !prev)}
             >
               <Feather name={showPassword ? "eye-off" : "eye"} size={20} color={colors.secondaryText} />
-            </TouchableOpacity>
+            </Pressable>
           </View>
 
           {connectError ? <Text style={[styles.loginError, { color: colors.dangerText }]}>{connectError}</Text> : null}
 
           <Button label={t("Log In")} onPress={handleConnectProfile} loading={isConnecting} style={styles.loginButton} />
 
-          <TouchableOpacity accessibilityRole="button" style={styles.signupRow} onPress={() => router.push("/profile-setup")}>
+          <Pressable accessibilityRole="button" style={({ pressed }) => [styles.signupRow, pressed && PRESSED]} onPress={() => router.push("/profile-setup")}>
             <Text style={[styles.signupMuted, { color: colors.tertiaryText }]}>{t("Don't have an account?")} </Text>
             <Text style={[styles.signupLink, { color: colors.primaryText }]}>{t("Sign Up")}</Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
       </ScrollView>
       </KeyboardAvoidingView>

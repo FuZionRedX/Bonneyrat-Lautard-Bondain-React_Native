@@ -1,11 +1,11 @@
 import { type BarcodeScanningResult, CameraView, useCameraPermissions } from 'expo-camera';
 import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Linking, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import Feather from '@expo/vector-icons/Feather';
 
-import { BackHeader, Button, Card, CapsLabel, CategoryPicker, heading, Pill, useThemeColors } from '@/components/ui/kit';
+import { BackHeader, Button, Card, CapsLabel, CategoryPicker, heading, Pill, useThemeColors, PRESSED } from '@/components/ui';
 import { useLanguage } from '@/contexts/language-context';
 import { MealCategory, useMealPlan } from '@/contexts/meal-plan-context';
 import { fetchAdditives, fetchProduct, parseAdditives, type AdditiveInfo, type FoodProduct } from '@/lib/openfoodfacts';
@@ -158,8 +158,8 @@ export default function ScanScreen() {
                 const risk = additive.risk ? RISK[additive.risk] : null;
                 return (
                   <View key={additive.code} style={[styles.additive, { borderColor: colors.border }]}>
-                    <TouchableOpacity
-                      style={styles.additiveHead}
+                    <Pressable
+                      style={({ pressed }) => [styles.additiveHead, pressed && PRESSED]}
                       accessibilityRole="button"
                       accessibilityState={{ expanded: open }}
                       onPress={() => setOpenAdditive(open ? null : additive.code)}
@@ -176,7 +176,7 @@ export default function ScanScreen() {
                         />
                       ) : null}
                       <Feather name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.secondaryText} />
-                    </TouchableOpacity>
+                    </Pressable>
                     {open ? (
                       <View style={styles.additiveBody}>
                         {additive.classes.length > 0 ? (
@@ -189,9 +189,9 @@ export default function ScanScreen() {
                         {additive.description ? (
                           <Text style={[styles.detail, { color: colors.tertiaryText }]}>{additive.description}</Text>
                         ) : null}
-                        <TouchableOpacity accessibilityRole="link" onPress={() => Linking.openURL(additive.url)}>
+                        <Pressable style={({ pressed }) => pressed && PRESSED} accessibilityRole="link" onPress={() => Linking.openURL(additive.url)}>
                           <Text style={[styles.detail, styles.bold, { color: colors.primary }]}>{t('Learn more')} ↗</Text>
-                        </TouchableOpacity>
+                        </Pressable>
                       </View>
                     ) : null}
                   </View>

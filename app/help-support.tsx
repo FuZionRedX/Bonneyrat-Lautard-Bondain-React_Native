@@ -2,18 +2,15 @@ import { Stack, useRouter } from "expo-router";
 import React from "react";
 import { Image, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { BackHeader, Button, GroupCard, heading, ListRow } from "@/components/ui/kit";
-import { Colors } from "@/constants/theme";
+import { BackHeader, Button, GroupCard, heading, ListRow, useThemeColors } from "@/components/ui";
 import { useLanguage } from "@/contexts/language-context";
-import { useColorScheme } from "@/hooks/use-color-scheme";
 
 const SUPPORT_EMAIL = "support@vitalsync.app";
 const SUPPORT_PHONE = "+44 7398116388";
 
 export default function HelpSupportScreen() {
   const router = useRouter();
-  const colorScheme = useColorScheme() ?? "light";
-  const colors = Colors[colorScheme];
+  const colors = useThemeColors();
   const { t } = useLanguage();
 
   const open = (url: string) => {
