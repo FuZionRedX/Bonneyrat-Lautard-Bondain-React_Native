@@ -220,6 +220,38 @@ export default function PlannerScreen() {
         </Text>
       )}
 
+      {/* Shortcuts at the top: the day's meals can be long. */}
+      <View style={styles.shortcuts}>
+        <Pressable
+          onPress={() => setShowAddFood(true)}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.historyLink, { borderColor: colors.border }, pressed && PRESSED]}
+        >
+          <Feather name="plus" size={19} color={colors.primaryText} />
+          <Text style={[styles.historyText, { color: colors.primaryText }]}>{t("Add your own food")}</Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => router.push("/scan")}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.historyLink, { borderColor: colors.border }, pressed && PRESSED]}
+        >
+          <Feather name="camera" size={19} color={colors.primaryText} />
+          <Text style={[styles.historyText, { color: colors.primaryText }]}>{t("Scan a barcode")}</Text>
+        </Pressable>
+
+        {profile.email ? (
+          <Pressable
+            onPress={() => router.push("/meal-history")}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.historyLink, { borderColor: colors.border }, pressed && PRESSED]}
+          >
+            <Feather name="clock" size={19} color={colors.primaryText} />
+            <Text style={[styles.historyText, { color: colors.primaryText }]}>{t("View Meal History")}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+
       <SectionHeader
         title={t("Meals")}
         right={
@@ -312,35 +344,6 @@ export default function PlannerScreen() {
             />
           </Card>
         )}
-
-        <Pressable
-          onPress={() => setShowAddFood(true)}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.historyLink, { borderColor: colors.border }, pressed && PRESSED]}
-        >
-          <Feather name="plus" size={19} color={colors.primaryText} />
-          <Text style={[styles.historyText, { color: colors.primaryText }]}>{t("Add your own food")}</Text>
-        </Pressable>
-
-        <Pressable
-          onPress={() => router.push("/scan")}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.historyLink, { borderColor: colors.border }, pressed && PRESSED]}
-        >
-          <Feather name="camera" size={19} color={colors.primaryText} />
-          <Text style={[styles.historyText, { color: colors.primaryText }]}>{t("Scan a barcode")}</Text>
-        </Pressable>
-
-        {profile.email ? (
-          <Pressable
-            onPress={() => router.push("/meal-history")}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.historyLink, { borderColor: colors.border }, pressed && PRESSED]}
-          >
-            <Feather name="clock" size={19} color={colors.primaryText} />
-            <Text style={[styles.historyText, { color: colors.primaryText }]}>{t("View Meal History")}</Text>
-          </Pressable>
-        ) : null}
       </View>
     </ScrollView>
 
@@ -469,16 +472,19 @@ const styles = StyleSheet.create({
   emptyText: { fontSize: 14, lineHeight: 20, textAlign: "center" },
   emptyButton: { alignSelf: "stretch", marginTop: 8 },
 
+  shortcuts: { flexDirection: "row", gap: 8, marginHorizontal: 20, marginTop: 12 },
   historyLink: {
-    minHeight: 52,
+    flex: 1,
+    minHeight: 64,
+    paddingHorizontal: 6,
+    paddingVertical: 8,
     borderRadius: Radius.md,
     borderWidth: 1,
-    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: 4,
   },
-  historyText: { fontSize: 15, fontWeight: "700" },
+  historyText: { fontSize: 13, fontWeight: "700", textAlign: "center" },
 
   clearDay: { flexDirection: "row", alignItems: "center", gap: 5, paddingVertical: 8 },
   clearDayText: { fontSize: 13, fontWeight: "700" },
