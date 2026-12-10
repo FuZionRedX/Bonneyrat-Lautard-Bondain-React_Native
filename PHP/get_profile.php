@@ -18,7 +18,7 @@ if ($email === "" && $password === "") {
 }
 
 $stmt = $conn->prepare("
-    SELECT email, password, full_name, age, gender, height, weight, goal, dark_mode, language
+    SELECT email, password, full_name, age, gender, height, weight, goal, dark_mode, language, consent_at
     FROM users
     WHERE email = ?
     LIMIT 1
@@ -50,5 +50,7 @@ echo json_encode([
     "goal" => $row["goal"],
     "darkMode" => ((int)($row["dark_mode"] ?? 0)) === 1,
     "language" => $row["language"],
+    // null for accounts created before the consent checkbox: the app asks for it (ConsentGate).
+    "consentAt" => $row["consent_at"],
     "token" => $token,
 ]);
