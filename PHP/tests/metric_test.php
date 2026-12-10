@@ -7,6 +7,7 @@ $cases = [
     "2 1/2 cups bran flakes cereal" => "600 ml bran flakes cereal",
     "1/3 cup organic oat flour" => "80 ml organic oat flour",
     "1½ cups milk" => "360 ml milk",
+    "1-1/2 cups flour" => "360 ml flour",
     "2-3 cups water" => "480-720 ml water",
     "4 fl oz orange juice" => "120 ml orange juice",
     "8 oz. cream cheese" => "230 g cream cheese",

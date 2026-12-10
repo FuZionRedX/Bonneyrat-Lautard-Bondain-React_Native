@@ -4,8 +4,8 @@
 // Teaspoons and tablespoons stay: they are used as spoon measures in Europe too.
 // Tested by PHP/tests/metric_test.php.
 
-// "2 1/2", "1½", "1/3", "1.5", "½"
-const METRIC_NUMBER = '(\d+\s+\d+\/\d+|\d+\s*[½¼¾⅓⅔⅛]|\d+\/\d+|\d+(?:[.,]\d+)?|[½¼¾⅓⅔⅛])';
+// "2 1/2", "1-1/2", "1½", "1/3", "1.5", "½"
+const METRIC_NUMBER = '(\d+(?:\s+|-)\d+\/\d+|\d+\s*[½¼¾⅓⅔⅛]|\d+\/\d+|\d+(?:[.,]\d+)?|[½¼¾⅓⅔⅛])';
 
 const METRIC_UNITS = [
     // [US unit pattern, factor, metric unit]; "fl oz" before "oz".
@@ -28,7 +28,7 @@ function metric_number(string $s): float {
             $s = str_replace($char, " ", $s);
         }
     }
-    foreach (preg_split('/\s+/', trim(str_replace(",", ".", $s)), -1, PREG_SPLIT_NO_EMPTY) as $part) {
+    foreach (preg_split('/\s+/', trim(str_replace([",", "-"], [".", " "], $s)), -1, PREG_SPLIT_NO_EMPTY) as $part) {
         [$top, $bottom] = array_pad(explode("/", $part), 2, "1");
         $total += (float)$bottom > 0 ? (float)$top / (float)$bottom : 0;
     }
