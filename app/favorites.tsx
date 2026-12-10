@@ -47,7 +47,7 @@ export default function FavoritesScreen() {
 
           {recipes === null && (
             <ErrorRetry
-              message={t("Could not load your favourites. Check that XAMPP is running and try again.")}
+              message={t("Could not load your favourites. Check your connection and try again.")}
               onRetry={() => {
                 setRecipes(undefined);
                 load();

@@ -127,7 +127,7 @@ export default function SettingsScreen() {
     if (!ok) {
       setNotice({
         title: t("Deletion failed"),
-        message: t("Could not delete the account. Check your API endpoint delete_account.php."),
+        message: t("Could not delete the account. Check your connection and try again."),
       });
       return;
     }

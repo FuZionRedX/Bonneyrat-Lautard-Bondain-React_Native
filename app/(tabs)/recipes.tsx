@@ -168,10 +168,10 @@ export default function RecipesScreen() {
         <ErrorRetry
           message={
             catalogueFailed
-              ? t("Could not load recipes. Check that XAMPP is running and try again.")
+              ? t("Could not load recipes. Check your connection and try again.")
               : loadFailed
                 ? t("Could not reach the server. Changes to this day are not saved.")
-                : t("Could not save this day. Check that XAMPP is running.")
+                : t("Could not save this day. Check your connection and try again.")
           }
           onRetry={retry}
         />

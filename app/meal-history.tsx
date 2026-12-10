@@ -137,7 +137,7 @@ export default function MealHistoryScreen() {
 
           {history === null && (
             <ErrorRetry
-              message={t("Could not load your meal history. Check that XAMPP is running and try again.")}
+              message={t("Could not load your meal history. Check your connection and try again.")}
               onRetry={() => {
                 setHistory(undefined);
                 load();

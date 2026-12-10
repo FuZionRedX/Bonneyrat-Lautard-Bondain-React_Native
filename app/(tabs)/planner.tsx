@@ -181,7 +181,7 @@ export default function PlannerScreen() {
         <ErrorRetry
           message={loadFailed
             ? t("Could not reach the server. Changes to this day are not saved.")
-            : t("Could not save this day. Check that XAMPP is running.")}
+            : t("Could not save this day. Check your connection and try again.")}
           onRetry={retry}
         />
       ) : null}

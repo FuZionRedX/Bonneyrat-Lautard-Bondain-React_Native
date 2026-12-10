@@ -153,7 +153,7 @@ export default function ProfileScreen() {
 
       await AsyncStorage.setItem(LAST_PROFILE_EMAIL_KEY, trimmedEmail);
     } catch {
-      setConnectError(t("Connection failed. Check XAMPP and your API URL."));
+      setConnectError(t("Connection failed. Check your connection and try again."));
     } finally {
       setIsConnecting(false);
     }

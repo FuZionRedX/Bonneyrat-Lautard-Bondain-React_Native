@@ -67,7 +67,7 @@ export default function RecipeScreen() {
 
       {recipe === null && (
         <ErrorRetry
-          message={t("Could not load this recipe. Check that XAMPP is running and try again.")}
+          message={t("Could not load this recipe. Check your connection and try again.")}
           onRetry={() => {
             setRecipe(undefined);
             setReloadCount((n) => n + 1);
