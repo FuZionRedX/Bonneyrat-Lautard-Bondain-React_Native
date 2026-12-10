@@ -162,7 +162,7 @@ export default function ProfileSetupScreen() {
         return;
       }
       updateProfile(savedForm);
-      setStatusMessage(t("User input processing completed."));
+      setStatusMessage(t("Profile saved."));
       router.replace("/(tabs)/profile");
     } catch {
       setStatusMessage(t("Failed to save profile. Check your connection."));
@@ -176,7 +176,7 @@ export default function ProfileSetupScreen() {
     else router.back();
   };
 
-  const isError = statusMessage !== "" && statusMessage !== t("User input processing completed.");
+  const isError = statusMessage !== "" && statusMessage !== t("Profile saved.");
 
   return (
     <KeyboardAvoidingView
@@ -236,7 +236,7 @@ export default function ProfileSetupScreen() {
               )}
               <InputField
                 label={t("Full Name")}
-                placeholder="John Doe"
+                placeholder={t("Your name")}
                 value={form.fullName}
                 onChangeText={set("fullName")}
                 icon="user"
