@@ -32,7 +32,8 @@ const API_BASE =
     : process.env.EXPO_PUBLIC_API_BASE_URL ||
       (devHost ? `http://${devHost}/health_app` : NATIVE_DEFAULT_API_BASE);
 
-type GetProfileResponse = Omit<ProfileData, "password">;
+// consentAt: when the user agreed to the use of their health data; null = never asked (older accounts).
+type GetProfileResponse = Omit<ProfileData, "password"> & { consentAt: string | null };
 
 type LoginProfileResponse =
   | { status: "connected"; profile: GetProfileResponse; token: string }
@@ -240,4 +241,10 @@ export async function changeEmail(
   } catch {
     return null;
   }
+}
+
+// Records the consent of a logged-in user who signed up before the consent checkbox existed.
+export async function giveConsent(): Promise<boolean> {
+  const data = await postJson<{ success: boolean }>("consent.php", {});
+  return !!data?.success;
 }

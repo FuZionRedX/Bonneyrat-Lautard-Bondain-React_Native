@@ -66,5 +66,6 @@ const styles = StyleSheet.create({
   sheetHandle: { width: 40, height: 5, borderRadius: 3 },
   sheetIcon: { width: 64, height: 64, borderRadius: Radius.lg, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   sheetMessage: { fontSize: 15, lineHeight: 22, textAlign: 'center' },
-  sheetButtons: { flexDirection: 'row', gap: 10, alignSelf: 'stretch', marginTop: 8 },
+  // Wraps, so a child with width '100%' takes a line of its own above the row of buttons.
+  sheetButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignSelf: 'stretch', marginTop: 8 },
 });

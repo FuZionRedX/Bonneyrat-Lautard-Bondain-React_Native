@@ -43,6 +43,9 @@ interface ProfileContextValue {
   hasProcessedInput: boolean;
   // True while the saved session is checked at launch: neither logged in nor out yet.
   restoring: boolean;
+  // Logged in to an account that never gave consent for its health data (created before the checkbox).
+  needsConsent: boolean;
+  consentGiven: () => void;
   updateProfile: (nextProfile: ProfileData) => void;
   // After sign-up: keep the new account's session.
   startSession: (token: string, profile: ProfileData) => void;
@@ -61,6 +64,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<ProfileData>(defaultProfile);
   const [hasProcessedInput, setHasProcessedInput] = useState(false);
   const [restoring, setRestoring] = useState(true);
+  const [needsConsent, setNeedsConsent] = useState(false);
 
   // Stay logged in across launches: the token saved at login opens the same session again.
   useEffect(() => {
@@ -71,7 +75,9 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         setAuthToken(token);
         const restored = await restoreProfile();
         if (restored) {
-          setProfile({ ...restored, password: "" });
+          const { consentAt, ...data } = restored;
+          setNeedsConsent(!consentAt);
+          setProfile({ ...data, password: "" });
           setHasProcessedInput(true);
         } else {
           // Expired or ended elsewhere: back to the login form.
@@ -91,6 +97,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       profile,
       hasProcessedInput,
       restoring,
+      needsConsent,
+      consentGiven: () => setNeedsConsent(false),
       updateProfile: (nextProfile: ProfileData) => {
         setProfile(nextProfile);
         setHasProcessedInput(true);
@@ -110,18 +118,21 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
         setAuthToken(result.token);
         await storeToken(result.token);
-        setProfile({ ...result.profile, password: "" });
+        const { consentAt, ...data } = result.profile;
+        setNeedsConsent(!consentAt);
+        setProfile({ ...data, password: "" });
         setHasProcessedInput(true);
         return "connected" as const;
       },
       logout: () => {
         logoutSession();
         storeToken(null);
+        setNeedsConsent(false);
         setProfile(defaultProfile);
         setHasProcessedInput(false);
       },
     }),
-    [hasProcessedInput, profile, restoring],
+    [hasProcessedInput, profile, restoring, needsConsent],
   );
 
   return (

@@ -11,6 +11,7 @@ import { LanguageProvider, useLanguage } from "@/contexts/language-context";
 import { MealPlanProvider } from "@/contexts/meal-plan-context";
 import { ProfileProvider, useProfile } from "@/contexts/profile-context";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { ConsentGate } from "@/components/ConsentGate";
 
 // Keep the splash screen up until the heading font is ready.
 SplashScreen.preventAutoHideAsync().catch(() => {
@@ -111,6 +112,7 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="profile-setup" options={{ headerShown: false }} />
           </Stack>
+          <ConsentGate />
           <StatusBar style="auto" />
         </ThemeProvider>
       </MealPlanProvider>
