@@ -250,17 +250,23 @@ export default function PlannerScreen() {
                   {section.totalKcal > 0 && <Pill label={`${section.totalKcal} kcal`} bg={cat.bg} fg={cat.fg} />}
                 </View>
                 {section.meals.length > 0 ? (
-                  section.meals.map((meal) => (
-                    <View key={meal.id} style={styles.mealRow}>
-                      <MealThumb meal={meal} size={56} />
-                      <View style={styles.flex}>
-                        <Text style={[styles.mealName, { color: colors.text }]}>{meal.name}</Text>
-                        <Text style={[styles.mealDetail, { color: colors.secondaryText }]}>
-                          {meal.id < 0 ? t("Added by you") : t("{n} ingredients", { n: meal.ingredients.length })}
-                        </Text>
-                      </View>
-                      <Text style={[styles.mealKcal, { color: colors.tertiaryText }]}>{meal.totalCalories} kcal</Text>
-                      {meal.id < 0 ? (
+                  section.meals.map((meal) => {
+                    const info = (
+                      <>
+                        <MealThumb meal={meal} size={56} />
+                        <View style={styles.flex}>
+                          <Text style={[styles.mealName, { color: colors.text }]}>{meal.name}</Text>
+                          <Text style={[styles.mealDetail, { color: colors.secondaryText }]}>
+                            {meal.id < 0 ? t("Added by you") : t("{n} ingredients", { n: meal.ingredients.length })}
+                          </Text>
+                        </View>
+                        <Text style={[styles.mealKcal, { color: colors.tertiaryText }]}>{meal.totalCalories} kcal</Text>
+                      </>
+                    );
+                    // Foods the user typed in (negative ids) have no recipe page; they can be removed instead.
+                    return meal.id < 0 ? (
+                      <View key={meal.id} style={styles.mealRow}>
+                        {info}
                         <Pressable style={({ pressed }) => pressed && PRESSED}
                           onPress={() => setFoodToRemove(meal.id)}
                           hitSlop={12}
@@ -269,9 +275,20 @@ export default function PlannerScreen() {
                         >
                           <Feather name="x" size={18} color={colors.secondaryText} />
                         </Pressable>
-                      ) : null}
-                    </View>
-                  ))
+                      </View>
+                    ) : (
+                      <Pressable
+                        key={meal.id}
+                        style={({ pressed }) => [styles.mealRow, pressed && PRESSED]}
+                        onPress={() => router.push({ pathname: "/recipe/[id]", params: { id: meal.id } })}
+                        accessibilityRole="button"
+                        accessibilityLabel={t("How to make {name}", { name: meal.name })}
+                      >
+                        {info}
+                        <Feather name="chevron-right" size={18} color={colors.secondaryText} />
+                      </Pressable>
+                    );
+                  })
                 ) : (
                   <Text style={[styles.mealDetail, { color: colors.secondaryText }]}>
                     {t("No {categoryLower} selected", { category: section.label, categoryLower: section.label.toLowerCase() })}
