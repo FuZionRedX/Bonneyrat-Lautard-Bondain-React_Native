@@ -1,23 +1,21 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { BackHeader, Button, Card, heading, Pill } from '@/components/ui/kit';
-import { Colors } from '@/constants/theme';
+import { BackHeader, Button, Card, ErrorRetry, heading, Pill, Sheet, useThemeColors, PRESSED } from '@/components/ui';
 import { useLanguage } from '@/contexts/language-context';
 import { useProfile } from '@/contexts/profile-context';
-import { useColorScheme } from '@/hooks/use-color-scheme';
 import { fetchRecipeDetail, getFavoriteIds, RecipeDetail, saveFavorite } from '@/lib/api';
 
 // How to cook one FatSecret recipe. Opened from the book button of a recipe on the Recipes tab.
 export default function RecipeScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const colorScheme = useColorScheme() ?? 'light';
-  const colors = Colors[colorScheme];
+  const colors = useThemeColors();
   const { t, language } = useLanguage();
   // undefined = loading, null = could not load.
   const [recipe, setRecipe] = useState<RecipeDetail | null | undefined>(undefined);
+  const [reloadCount, setReloadCount] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -27,11 +25,12 @@ export default function RecipeScreen() {
     return () => {
       cancelled = true;
     };
-  }, [id, language]);
+  }, [id, language, reloadCount]);
 
   // Whether this recipe is one of the user's favourites; null = unknown (logged out or not loaded).
   const { profile } = useProfile();
   const [favorite, setFavorite] = useState<boolean | null>(null);
+  const [favoriteFailed, setFavoriteFailed] = useState(false);
   useEffect(() => {
     if (!profile.email) return;
     let cancelled = false;
@@ -48,13 +47,14 @@ export default function RecipeScreen() {
     setFavorite(next);
     if (!(await saveFavorite(profile.email, profile.password, Number(id), next))) {
       setFavorite(!next);
-      Alert.alert(t("Favourites not saved"), t("Check your connection and try again."));
+      setFavoriteFailed(true);
     }
   }
 
   const pill = (label: string) => <Pill label={label} bg={colors.cardMuted} fg={colors.tertiaryText} />;
 
   return (
+    <>
     <ScrollView
       style={[styles.flex, { backgroundColor: colors.screenBackground }]}
       contentContainerStyle={styles.content}
@@ -66,9 +66,13 @@ export default function RecipeScreen() {
       {recipe === undefined && <ActivityIndicator size="large" color={colors.primary} style={styles.loader} />}
 
       {recipe === null && (
-        <Text style={[styles.error, { color: colors.dangerText }]}>
-          {t("Could not load this recipe. Check that XAMPP is running and try again.")}
-        </Text>
+        <ErrorRetry
+          message={t("Could not load this recipe. Check that XAMPP is running and try again.")}
+          onRetry={() => {
+            setRecipe(undefined);
+            setReloadCount((n) => n + 1);
+          }}
+        />
       )}
 
       {recipe ? (
@@ -124,12 +128,24 @@ export default function RecipeScreen() {
           </Card>
 
           {/* Required by the FatSecret free plan. */}
-          <TouchableOpacity accessibilityRole="link" onPress={() => Linking.openURL('https://www.fatsecret.com')} style={styles.attribution}>
+          <Pressable accessibilityRole="link" onPress={() => Linking.openURL('https://www.fatsecret.com')} style={({ pressed }) => [styles.attribution, pressed && PRESSED]}>
             <Text style={[styles.attributionText, { color: colors.secondaryText }]}>Powered by fatsecret</Text>
-          </TouchableOpacity>
+          </Pressable>
         </>
       ) : null}
     </ScrollView>
+
+    <Sheet
+      visible={favoriteFailed}
+      onClose={() => setFavoriteFailed(false)}
+      icon="alert-triangle"
+      tone="danger"
+      title={t("Favourites not saved")}
+      message={t("Check your connection and try again.")}
+    >
+      <Button label={t("OK")} onPress={() => setFavoriteFailed(false)} style={styles.flex} />
+    </Sheet>
+    </>
   );
 }
 
@@ -137,7 +153,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { paddingBottom: 32 },
   loader: { marginTop: 40 },
-  error: { marginHorizontal: 20, marginTop: 24, fontSize: 14, fontWeight: '600', textAlign: 'center' },
 
   image: { marginHorizontal: 20, marginTop: 12, height: 220, borderRadius: 24 },
   title: { marginHorizontal: 20, marginTop: 16 },
