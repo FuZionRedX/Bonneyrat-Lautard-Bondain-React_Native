@@ -4,7 +4,7 @@ import { ProfileData } from "@/contexts/profile-context";
 import Constants from "expo-constants";
 import { Platform } from "react-native";
 
-// shortcut: plain http and the password sent with every request, fine for a local XAMPP demo; add HTTPS + a login token before any real deploy.
+// shortcut: plain http, fine for a local XAMPP demo; add HTTPS before any real deploy (the token and password travel in clear).
 const NATIVE_DEFAULT_API_BASE = "http://10.0.2.2/health_app";
 
 // On web, the PHP backend runs on the same host but a different port than Expo's dev server.
@@ -35,21 +35,64 @@ const API_BASE =
 type GetProfileResponse = Omit<ProfileData, "password">;
 
 type LoginProfileResponse =
-  | { status: "connected"; profile: GetProfileResponse }
+  | { status: "connected"; profile: GetProfileResponse; token: string }
   | { status: "not_found" }
   | { status: "wrong_password" };
 
+// The session token sent with every request; set at login, sign-up and app launch (ProfileProvider).
+let authToken: string | null = null;
+export function setAuthToken(token: string | null) {
+  authToken = token;
+}
+
+function headers() {
+  return {
+    "Content-Type": "application/json",
+    ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+  };
+}
+
+// Sign-up (no session yet: returns a token) or update of the logged-in account.
 export async function saveProfile(
   profile: ProfileData,
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; error?: string; token?: string | null }> {
   const res = await fetch(`${API_BASE}/save_profile.php`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: headers(),
     body: JSON.stringify(profile),
   });
   // 409 carries { error: "email_taken" } for the form to show.
   if (!res.ok && res.status !== 409) throw new Error(`save_profile.php: HTTP ${res.status}`);
   return res.json();
+}
+
+// The profile of the saved session (app launch). null = the session expired or was ended;
+// throws when the server cannot be reached, so a network error does not log the user out.
+export async function restoreProfile(): Promise<GetProfileResponse | null> {
+  const res = await fetch(`${API_BASE}/get_profile.php`, { method: "POST", headers: headers(), body: "{}" });
+  if (res.status === 401) return null;
+  if (!res.ok) throw new Error(`get_profile.php: HTTP ${res.status}`);
+  const data = await res.json();
+  if (data.error === "not_found") return null;
+  if (data.error) throw new Error(data.error);
+  const { token: _token, ...profile } = data;
+  return profile as GetProfileResponse;
+}
+
+// Forgets the token now and ends its session on the server. Errors are ignored.
+export async function logoutSession(): Promise<void> {
+  const token = authToken;
+  authToken = null;
+  if (!token) return;
+  try {
+    await fetch(`${API_BASE}/logout.php`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: "{}",
+    });
+  } catch {
+    // Offline: the session expires on its own after 30 days without use.
+  }
 }
 
 export async function loginProfile(
@@ -77,7 +120,8 @@ export async function loginProfile(
     throw new Error(data.error);
   }
 
-  return { status: "connected", profile: data as GetProfileResponse };
+  const { token, ...profile } = data;
+  return { status: "connected", profile: profile as GetProfileResponse, token };
 }
 
 // POSTs JSON to a PHP file; null when the server can't be reached or answers with an error status.
@@ -85,7 +129,7 @@ async function postJson<T>(file: string, body: unknown): Promise<T | null> {
   try {
     const res = await fetch(`${API_BASE}/${file}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: headers(),
       body: JSON.stringify(body),
     });
     return res.ok ? await res.json() : null;
@@ -110,17 +154,17 @@ export function fetchRecipes(
 export type FavoriteRecipe = Omit<Meal, "category">;
 
 // The user's favourite recipe ids, newest first. null = could not load.
-export function getFavoriteIds(email: string, password: string): Promise<number[] | null> {
-  return postJson("get_favorites.php", { email, password });
+export function getFavoriteIds(): Promise<number[] | null> {
+  return postJson("get_favorites.php", {});
 }
 
 // The user's favourite recipes with name, kcal and photo, newest first. null = could not load.
-export function getFavoriteRecipes(email: string, password: string, lang: Language): Promise<FavoriteRecipe[] | null> {
-  return postJson("get_favorites.php", { email, password, details: true, lang });
+export function getFavoriteRecipes(lang: Language): Promise<FavoriteRecipe[] | null> {
+  return postJson("get_favorites.php", { details: true, lang });
 }
 
-export async function saveFavorite(email: string, password: string, recipeId: number, favorite: boolean): Promise<boolean> {
-  const data = await postJson<{ success: boolean }>("save_favorite.php", { email, password, recipe_id: recipeId, favorite });
+export async function saveFavorite(recipeId: number, favorite: boolean): Promise<boolean> {
+  const data = await postJson<{ success: boolean }>("save_favorite.php", { recipe_id: recipeId, favorite });
   return !!data?.success;
 }
 
@@ -144,24 +188,25 @@ export interface MealHistoryEntry {
 }
 
 // savedAt: the plan's local day, "YYYY-MM-DD".
-export async function saveMealHistory(email: string, password: string, mealIds: PlanSelection, savedAt: string): Promise<boolean> {
-  const data = await postJson<{ success: boolean }>("save_meal_history.php", { email, password, meal_ids: mealIds, saved_at: savedAt });
+export async function saveMealHistory(mealIds: PlanSelection, savedAt: string): Promise<boolean> {
+  const data = await postJson<{ success: boolean }>("save_meal_history.php", { meal_ids: mealIds, saved_at: savedAt });
   return !!data?.success;
 }
 
-// null = could not load (offline, server error, wrong password). Never [] on failure:
+// null = could not load (offline, server error, session expired). Never [] on failure:
 // callers must not mistake a failed load for "no saved plans".
-export async function getMealHistory(email: string, password: string): Promise<MealHistoryEntry[] | null> {
-  const data = await postJson<MealHistoryEntry[]>("get_meal_history.php", { email, password });
+export async function getMealHistory(): Promise<MealHistoryEntry[] | null> {
+  const data = await postJson<MealHistoryEntry[]>("get_meal_history.php", {});
   return Array.isArray(data) ? data : null;
 }
 
-export async function deleteAccount(email: string, password: string): Promise<boolean> {
-  const data = await postJson<{ success: boolean }>("delete_account.php", { email, password });
+export async function deleteAccount(): Promise<boolean> {
+  const data = await postJson<{ success: boolean }>("delete_account.php", {});
   return !!data?.success;
 }
 
-export async function changePassword(email: string, password: string, newPassword: string): Promise<boolean> {
-  const data = await postJson<{ success: boolean }>("change_password.php", { email, password, new_password: newPassword });
+// password: the current one, still asked to change it.
+export async function changePassword(password: string, newPassword: string): Promise<boolean> {
+  const data = await postJson<{ success: boolean }>("change_password.php", { password, new_password: newPassword });
   return !!data?.success;
 }

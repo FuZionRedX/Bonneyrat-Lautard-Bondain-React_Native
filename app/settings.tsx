@@ -48,14 +48,12 @@ export default function SettingsScreen() {
       return;
     }
     setIsSavingPassword(true);
-    const ok = await changePassword(profile.email, currentPassword, newPassword);
+    const ok = await changePassword(currentPassword, newPassword);
     setIsSavingPassword(false);
     if (!ok) {
       setNotice({ title: t("Change password"), message: t("Current password is wrong, or the server is unreachable.") });
       return;
     }
-    // Later requests authenticate with the new password.
-    updateProfile({ ...profile, password: newPassword });
     setCurrentPassword("");
     setNewPassword("");
     setShowPasswordForm(false);
@@ -121,7 +119,7 @@ export default function SettingsScreen() {
   const deleteAccountNow = async () => {
     setDeleteStep(0);
     setIsDeleting(true);
-    const ok = await deleteAccount(profile.email, profile.password);
+    const ok = await deleteAccount();
     setIsDeleting(false);
 
     if (!ok) {

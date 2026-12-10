@@ -35,18 +35,18 @@ export default function RecipeScreen() {
   useEffect(() => {
     if (!profile.email) return;
     let cancelled = false;
-    getFavoriteIds(profile.email, profile.password).then((ids) => {
+    getFavoriteIds().then((ids) => {
       if (!cancelled && ids) setFavorite(ids.includes(Number(id)));
     });
     return () => {
       cancelled = true;
     };
-  }, [profile.email, profile.password, id]);
+  }, [profile.email, id]);
 
   async function toggleFavorite() {
     const next = !favorite;
     setFavorite(next);
-    if (!(await saveFavorite(profile.email, profile.password, Number(id), next))) {
+    if (!(await saveFavorite(Number(id), next))) {
       setFavorite(!next);
       setFavoriteFailed(true);
     }

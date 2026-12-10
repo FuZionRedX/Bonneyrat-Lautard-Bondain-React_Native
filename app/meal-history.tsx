@@ -42,7 +42,7 @@ export default function MealHistoryScreen() {
   const load = useCallback(() => {
     if (!profile.email) return;
     let cancelled = false;
-    getMealHistory(profile.email, profile.password).then((entries) => {
+    getMealHistory().then((entries) => {
       if (cancelled) return;
       setHistory(entries);
       if (entries) ensureMeals(entries.map((e) => e.meal_ids));
@@ -50,7 +50,7 @@ export default function MealHistoryScreen() {
     return () => {
       cancelled = true;
     };
-  }, [profile.email, profile.password, ensureMeals]);
+  }, [profile.email, ensureMeals]);
   useFocusEffect(load);
 
   const { futureEntries, pastEntries } = useMemo(() => {

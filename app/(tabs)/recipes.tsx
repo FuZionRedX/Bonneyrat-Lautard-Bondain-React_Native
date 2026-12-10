@@ -119,7 +119,7 @@ export default function RecipesScreen() {
       } else {
         // Keep foods the user typed in and grocery ticks for that day, as for the day on screen.
         const saved = history?.find((e) => e.saved_at.slice(0, 10) === dateKey)?.meal_ids;
-        saves.push(saveMealHistory(profile.email, profile.password, { ...next, custom: saved?.custom, checked: saved?.checked }, dateKey));
+        saves.push(saveMealHistory({ ...next, custom: saved?.custom, checked: saved?.checked }, dateKey));
       }
     });
     Promise.all(saves).then((results) => {

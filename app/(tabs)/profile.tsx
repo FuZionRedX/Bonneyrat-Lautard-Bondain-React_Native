@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   Image,
   KeyboardAvoidingView,
   Pressable,
@@ -88,7 +89,7 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
   const { t } = useLanguage();
-  const { connectProfileByEmail, hasProcessedInput, logout, profile } =
+  const { connectProfileByEmail, hasProcessedInput, logout, profile, restoring } =
     useProfile();
   const { setSelectedByCategory } = useMealPlan();
   const [emailToConnect, setEmailToConnect] = useState("");
@@ -175,6 +176,15 @@ export default function ProfileScreen() {
     bad: { bg: colors.dangerLight, fg: colors.dangerText },
   }[bmiMeta.tone];
   const markerPct = bmi === null ? null : Math.min(Math.max((bmi - BMI_MIN) / (BMI_MAX - BMI_MIN), 0), 1) * 100;
+
+  // The saved session is still being checked: no login form flash for a user who stays logged in.
+  if (restoring) {
+    return (
+      <View style={[styles.flex, styles.centered, { backgroundColor: colors.screenBackground }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
 
   if (!hasProcessedInput) {
     return (
@@ -350,6 +360,7 @@ export default function ProfileScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  centered: { alignItems: "center", justifyContent: "center" },
   center: { textAlign: "center" },
   content: { paddingBottom: 24 },
 

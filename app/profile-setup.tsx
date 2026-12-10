@@ -95,7 +95,7 @@ function InputField({
 
 export default function ProfileSetupScreen() {
   const router = useRouter();
-  const { profile, hasProcessedInput, updateProfile } = useProfile();
+  const { profile, hasProcessedInput, updateProfile, startSession } = useProfile();
   const colors = useThemeColors();
   const { language, t } = useLanguage();
   const [step, setStep] = useState(1);
@@ -111,7 +111,7 @@ export default function ProfileSetupScreen() {
     setForm((prev) => ({ ...prev, [key]: value }));
 
   const next = async () => {
-    if (step === 1 && (!EMAIL_PATTERN.test(form.email.trim()) || !form.password)) {
+    if (step === 1 && !hasProcessedInput && (!EMAIL_PATTERN.test(form.email.trim()) || !form.password)) {
       setStatusMessage(t("Enter a valid email and a password."));
       return;
     }
@@ -161,7 +161,9 @@ export default function ProfileSetupScreen() {
         );
         return;
       }
-      updateProfile(savedForm);
+      // A new account comes back with its session; an edit keeps the current one.
+      if (result.token) startSession(result.token, savedForm);
+      else updateProfile(savedForm);
       setStatusMessage(t("Profile saved."));
       router.replace("/(tabs)/profile");
     } catch {
@@ -254,9 +256,11 @@ export default function ProfileSetupScreen() {
                 <Text style={[styles.previewLine, { color: colors.text }]}>
                   {t("Email: {value}", { value: form.email || t("Not set yet") })}
                 </Text>
-                <Text style={[styles.previewLine, { color: colors.text }]}>
-                  {t("Password: {value}", { value: maskPassword(form.password) })}
-                </Text>
+                {!hasProcessedInput && (
+                  <Text style={[styles.previewLine, { color: colors.text }]}>
+                    {t("Password: {value}", { value: maskPassword(form.password) })}
+                  </Text>
+                )}
               </View>
             </>
           )}

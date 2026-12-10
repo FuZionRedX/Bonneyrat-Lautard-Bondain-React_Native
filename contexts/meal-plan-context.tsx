@@ -111,7 +111,7 @@ export function MealPlanProvider({ children }: { children: ReactNode }) {
     if (!profile.email) return;
     let cancelled = false;
     const email = profile.email;
-    getMealHistory(email, profile.password).then((entries) => {
+    getMealHistory().then((entries) => {
       if (cancelled) return;
       setLoaded({ email, date: planDate, entries });
       if (entries === null) {
@@ -127,7 +127,7 @@ export function MealPlanProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [profile.email, profile.password, planDate, reloadCount]);
+  }, [profile.email, planDate, reloadCount]);
 
   const loadFailed =
     !!profile.email &&
@@ -230,13 +230,13 @@ export function MealPlanProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!profile.email || loadedFor.current !== planKey) return;
     let latest = true; // only the newest save may set saveFailed
-    saveMealHistory(profile.email, profile.password, selectedByCategory, planDate).then((ok) => {
+    saveMealHistory(selectedByCategory, planDate).then((ok) => {
       if (latest) setSaveFailed(!ok);
     });
     return () => {
       latest = false;
     };
-  }, [selectedByCategory, profile.email, profile.password, planDate, planKey, saveTry]);
+  }, [selectedByCategory, profile.email, planDate, planKey, saveTry]);
 
   // Retry button: reload what failed to load, and send again a plan that failed to save.
   const retry = useCallback(() => {

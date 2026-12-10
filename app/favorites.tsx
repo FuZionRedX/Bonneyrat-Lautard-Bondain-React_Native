@@ -23,13 +23,13 @@ export default function FavoritesScreen() {
   const load = useCallback(() => {
     if (!profile.email) return;
     let cancelled = false;
-    getFavoriteRecipes(profile.email, profile.password, language).then((list) => {
+    getFavoriteRecipes(language).then((list) => {
       if (!cancelled) setRecipes(list);
     });
     return () => {
       cancelled = true;
     };
-  }, [profile.email, profile.password, language]);
+  }, [profile.email, language]);
   useFocusEffect(load);
 
   return (
