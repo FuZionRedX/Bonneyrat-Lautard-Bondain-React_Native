@@ -1,5 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   FlatList,
   Image,
@@ -11,12 +10,9 @@ import {
 
 import Feather from '@expo/vector-icons/Feather';
 
-import { Button, Card, heading, ProgressBar, ScreenTitle, Sheet, useThemeColors, PRESSED } from '@/components/ui';
+import { Button, Card, ErrorRetry, heading, ProgressBar, ScreenTitle, Sheet, useThemeColors, PRESSED } from '@/components/ui';
 import { useMealPlan } from '@/contexts/meal-plan-context';
 import { useLanguage } from '@/contexts/language-context';
-
-// Ticked ingredient keys, kept across restarts and meal changes.
-const CHECKED_KEY = 'grocery_checked';
 
 interface GroceryItem {
   key: string;
@@ -26,27 +22,14 @@ interface GroceryItem {
 }
 
 export default function GroceriesScreen() {
-  const { selectedMeals } = useMealPlan();
+  // Ticks are saved with the day's plan (meal_history), like the foods the user adds.
+  const { selectedMeals, selectedByCategory, setSelectedByCategory, saveFailed, retry } = useMealPlan();
   const colors = useThemeColors();
   const { t } = useLanguage();
-  const [checkedKeys, setCheckedKeys] = useState<Set<string>>(new Set());
+  const checkedKeys = new Set(selectedByCategory.checked ?? []);
   const [dismissed, setDismissed] = useState(false);
   const [showClearModal, setShowClearModal] = useState(false);
 
-  useEffect(() => {
-    AsyncStorage.getItem(CHECKED_KEY).then((raw) => {
-      // Merged with ticks made before the read finished.
-      if (raw) setCheckedKeys((prev) => new Set([...(JSON.parse(raw) as string[]), ...prev]));
-    });
-  }, []);
-
-  // New meal selection -> the list shows again (React's "adjust state on prop change" pattern, no effect needed).
-  // Ticks stay: an ingredient still on the list stays ticked.
-  const [listFor, setListFor] = useState(selectedMeals);
-  if (listFor !== selectedMeals) {
-    setListFor(selectedMeals);
-    setDismissed(false);
-  }
 
   // One row per ingredient, merged across meals (same name, ignoring case and spaces).
   const items = useMemo<GroceryItem[]>(() => {
@@ -62,11 +45,19 @@ export default function GroceriesScreen() {
     return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
   }, [selectedMeals]);
 
-  const saveChecked = (next: Set<string>) => {
-    setCheckedKeys(next);
-    // Only ingredients still on the list, so the stored list does not grow forever.
-    AsyncStorage.setItem(CHECKED_KEY, JSON.stringify(items.map((i) => i.key).filter((k) => next.has(k))));
-  };
+  // Different ingredients -> the list shows again (React's "adjust state on prop change" pattern, no effect needed).
+  // Compared by ingredients, not meals: ticking changes the plan but not the list.
+  // Ticks stay: an ingredient still on the list stays ticked.
+  const listKey = items.map((i) => i.key).join('|');
+  const [listFor, setListFor] = useState(listKey);
+  if (listFor !== listKey) {
+    setListFor(listKey);
+    setDismissed(false);
+  }
+
+  // Only ingredients still on the list, so the saved list does not grow forever.
+  const saveChecked = (next: Set<string>) =>
+    setSelectedByCategory((prev) => ({ ...prev, checked: items.map((i) => i.key).filter((k) => next.has(k)) }));
 
   const toggle = (key: string) => {
     const next = new Set(checkedKeys);
@@ -94,6 +85,9 @@ export default function GroceriesScreen() {
               title={t("Groceries")}
               subtitle={visibleItems.length > 0 ? t("Shopping list") : t("No meals selected yet")}
             />
+            {saveFailed ? (
+              <ErrorRetry message={t("Could not save this day. Check your connection and try again.")} onRetry={retry} />
+            ) : null}
             {visibleItems.length > 0 ? (
               <Card style={[styles.block, styles.progressCard]}>
                 <View style={styles.progressHead}>

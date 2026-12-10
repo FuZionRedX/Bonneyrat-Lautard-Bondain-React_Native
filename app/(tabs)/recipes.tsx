@@ -93,8 +93,8 @@ export default function RecipesScreen() {
   function applySuggestedCombo() {
     if (!suggestedCombo) return;
     const next = comboIds(suggestedCombo);
-    // Foods the user added themselves stay; MealPlanProvider saves today's plan.
-    setSelectedByCategory((prev) => ({ ...next, custom: prev.custom }));
+    // Foods the user added themselves and grocery ticks stay; MealPlanProvider saves today's plan.
+    setSelectedByCategory((prev) => ({ ...next, custom: prev.custom, checked: prev.checked }));
     setShowApplyModal(true);
   }
 
@@ -116,11 +116,11 @@ export default function RecipesScreen() {
       const dateKey = toLocalDateKey(date);
       const next = comboIds(combo);
       if (dateKey === planDate) {
-        setSelectedByCategory((prev) => ({ ...next, custom: prev.custom }));
+        setSelectedByCategory((prev) => ({ ...next, custom: prev.custom, checked: prev.checked }));
       } else {
-        // Keep foods the user typed in for that day, as for the day on screen.
-        const custom = history?.find((e) => e.saved_at.slice(0, 10) === dateKey)?.meal_ids.custom;
-        saves.push(saveMealHistory(profile.email, profile.password, { ...next, custom }, dateKey));
+        // Keep foods the user typed in and grocery ticks for that day, as for the day on screen.
+        const saved = history?.find((e) => e.saved_at.slice(0, 10) === dateKey)?.meal_ids;
+        saves.push(saveMealHistory(profile.email, profile.password, { ...next, custom: saved?.custom, checked: saved?.checked }, dateKey));
       }
     });
     Promise.all(saves).then((results) => {
@@ -419,7 +419,7 @@ export default function RecipesScreen() {
         label={t("Unselect All")}
         variant="danger"
         onPress={() => {
-          setSelectedByCategory((prev) => ({ custom: prev.custom }));
+          setSelectedByCategory((prev) => ({ custom: prev.custom, checked: prev.checked }));
           setShowUnselectConfirm(false);
         }}
         style={styles.flex}

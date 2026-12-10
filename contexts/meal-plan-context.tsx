@@ -34,10 +34,12 @@ export interface Meal {
 export type MealCategory = Meal["category"];
 
 // One day's plan, saved as-is in meal_history.meal_ids: FatSecret recipe ids per category,
-// plus foods the user typed in themselves (negative ids, no ingredients).
+// plus foods the user typed in themselves (negative ids, no ingredients)
+// and the grocery ingredients ticked for that day (lowercase names).
 // FatSecret only allows storing recipe ids, so names and calories are fetched again (see `known`).
 export interface PlanSelection extends Partial<Record<MealCategory, number[]>> {
   custom?: Meal[];
+  checked?: string[];
 }
 
 // Recipes loaded so far, keyed "category:id".
