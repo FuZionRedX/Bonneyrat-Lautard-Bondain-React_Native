@@ -164,6 +164,27 @@ export default function RecipesScreen() {
     <>
       <ScreenTitle title={t("Recipes")} subtitle={t("BMI and BMR based recommendations")} />
 
+      {profile.email ? (
+        <View style={styles.historyLinks}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/favorites')}
+          style={({ pressed }) => [styles.historyLink, { borderColor: colors.border }, pressed && PRESSED]}
+        >
+          <Feather name="heart" size={19} color={colors.primaryText} />
+          <Text style={[styles.historyText, { color: colors.primaryText }]}>{t("Favourite recipes")}</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/meal-history')}
+          style={({ pressed }) => [styles.historyLink, { borderColor: colors.border }, pressed && PRESSED]}
+        >
+          <Feather name="clock" size={19} color={colors.primaryText} />
+          <Text style={[styles.historyText, { color: colors.primaryText }]}>{t("View Meal History")}</Text>
+        </Pressable>
+        </View>
+      ) : null}
+
       {catalogueFailed || loadFailed || saveFailed ? (
         <ErrorRetry
           message={
@@ -370,27 +391,6 @@ export default function RecipesScreen() {
       <Pressable accessibilityRole="link" onPress={() => Linking.openURL('https://www.fatsecret.com')} style={({ pressed }) => [styles.attribution, pressed && PRESSED]}>
         <Text style={[styles.attributionText, { color: colors.secondaryText }]}>Powered by fatsecret</Text>
       </Pressable>
-
-      {profile.email ? (
-        <>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/favorites')}
-          style={({ pressed }) => [styles.historyLink, { borderColor: colors.border }, pressed && PRESSED]}
-        >
-          <Feather name="heart" size={19} color={colors.primaryText} />
-          <Text style={[styles.historyText, { color: colors.primaryText }]}>{t("Favourite recipes")}</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/meal-history')}
-          style={({ pressed }) => [styles.historyLink, { borderColor: colors.border }, pressed && PRESSED]}
-        >
-          <Feather name="clock" size={19} color={colors.primaryText} />
-          <Text style={[styles.historyText, { color: colors.primaryText }]}>{t("View Meal History")}</Text>
-        </Pressable>
-        </>
-      ) : null}
     </>
   );
 
@@ -521,10 +521,11 @@ const styles = StyleSheet.create({
   emptyText: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
   emptyButton: { alignSelf: 'stretch' },
 
+  historyLinks: { flexDirection: 'row', gap: 10, marginHorizontal: 20, marginTop: 12 },
   historyLink: {
-    marginHorizontal: 20,
-    marginTop: 16,
-    minHeight: 52,
+    flex: 1,
+    minHeight: 48,
+    paddingHorizontal: 10,
     borderRadius: 18,
     borderWidth: 1.5,
     borderStyle: 'dashed',
@@ -533,7 +534,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  historyText: { fontSize: 15, fontWeight: '700' },
+  historyText: { flexShrink: 1, fontSize: 14, fontWeight: '700', textAlign: 'center' },
   attribution: { alignSelf: 'center', marginTop: 16, padding: 8 },
   attributionText: { fontSize: 12, fontWeight: '600', textDecorationLine: 'underline' },
 });
