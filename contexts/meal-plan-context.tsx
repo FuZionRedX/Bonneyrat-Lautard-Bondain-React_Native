@@ -41,7 +41,7 @@ export interface PlanSelection extends Partial<Record<MealCategory, number[]>> {
 }
 
 // Recipes loaded so far, keyed "category:id".
-export type KnownMeals = Record<string, Meal>;
+type KnownMeals = Record<string, Meal>;
 const mealKey = (category: MealCategory, id: number) => `${category}:${id}`;
 
 // Every meal of a plan, recipes and custom foods, in category order.
@@ -64,8 +64,14 @@ interface MealPlanContextValue {
   setPlanDate: (date: string) => void;
   // The plan of planDate could not be loaded: changes are not saved until a load succeeds.
   loadFailed: boolean;
+  // The last save of planDate's plan failed; the next change or retry() sends it again.
+  saveFailed: boolean;
+  // Tries again what failed: loading the day and the catalogue, or saving the day.
+  retry: () => void;
   // Saved plans (last 7 days and days ahead) from the last load; null if it failed or none yet.
   history: MealHistoryEntry[] | null;
+  // Each category's share of the daily calorie target; null when the profile has no target.
+  categoryTargets: Record<MealCategory, number> | null;
   // FatSecret recipes to choose from, under each category's calorie target; null until loaded.
   catalogue: MealsByCategory | null;
   // The last catalogue load failed (XAMPP off, FatSecret keys or allowed IP wrong).
@@ -147,13 +153,21 @@ export function MealPlanProvider({ children }: { children: ReactNode }) {
     });
   }, [language]);
 
-  // Recipes under each category's share of the daily target (no limit without a target).
   const { dailyTarget } = getNutrition(profile);
+  const categoryTargets = useMemo(
+    () =>
+      dailyTarget === null
+        ? null
+        : (Object.fromEntries(
+            CATEGORY_ORDER.map((c) => [c, Math.round(dailyTarget * CALORIE_SPLIT[c])]),
+          ) as Record<MealCategory, number>),
+    [dailyTarget],
+  );
+
+  // Recipes under each category's target (0 = no limit without a target).
   useEffect(() => {
     let cancelled = false;
-    const targets = Object.fromEntries(
-      CATEGORY_ORDER.map((c) => [c, dailyTarget === null ? 0 : Math.round(dailyTarget * CALORIE_SPLIT[c])]),
-    ) as Record<MealCategory, number>;
+    const targets = categoryTargets ?? { breakfast: 0, lunch: 0, dinner: 0, snack: 0 };
     fetchRecipes({ targets }, language).then((lists) => {
       if (cancelled) return;
       setCatalogueFailed(lists === null);
@@ -165,7 +179,7 @@ export function MealPlanProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [dailyTarget, reloadCount, remember, language]);
+  }, [categoryTargets, reloadCount, remember, language]);
 
   const ensureMeals = useCallback((plans: PlanSelection[]) => {
     const missing: Partial<Record<MealCategory, number[]>> = {};
@@ -208,15 +222,25 @@ export function MealPlanProvider({ children }: { children: ReactNode }) {
   // Every change to the plan is saved as that day's row (an empty plan deletes it).
   // The date is the device's local day, not the DB server's NOW().
   // shortcut: one request per change, no debounce or ordering; fine for a few taps, queue the saves if they start to race.
+  // saveTry is bumped by retry() to send the same plan again after a failed save.
+  const [saveTry, setSaveTry] = useState(0);
+  const [saveFailed, setSaveFailed] = useState(false);
   useEffect(() => {
     if (!profile.email || loadedFor.current !== planKey) return;
-    saveMealHistory(
-      profile.email,
-      profile.password,
-      selectedByCategory,
-      planDate,
-    );
-  }, [selectedByCategory, profile.email, profile.password, planDate, planKey]);
+    let latest = true; // only the newest save may set saveFailed
+    saveMealHistory(profile.email, profile.password, selectedByCategory, planDate).then((ok) => {
+      if (latest) setSaveFailed(!ok);
+    });
+    return () => {
+      latest = false;
+    };
+  }, [selectedByCategory, profile.email, profile.password, planDate, planKey, saveTry]);
+
+  // Retry button: reload what failed to load, and send again a plan that failed to save.
+  const retry = useCallback(() => {
+    if (loadFailed || catalogueFailed) setReloadCount((n) => n + 1);
+    if (saveFailed) setSaveTry((n) => n + 1);
+  }, [loadFailed, catalogueFailed, saveFailed]);
 
   const selectedMeals = useMemo(() => planMeals(selectedByCategory, known), [selectedByCategory, known]);
 
@@ -236,12 +260,15 @@ export function MealPlanProvider({ children }: { children: ReactNode }) {
       setPlanDate,
       loadFailed,
       history,
+      categoryTargets,
       catalogue,
       catalogueFailed,
       known,
       ensureMeals,
+      saveFailed,
+      retry,
     }),
-    [selectedByCategory, selectedMeals, addCustomFood, planDate, loadFailed, history, catalogue, catalogueFailed, known, ensureMeals]
+    [selectedByCategory, selectedMeals, addCustomFood, planDate, loadFailed, history, categoryTargets, catalogue, catalogueFailed, known, ensureMeals, saveFailed, retry]
   );
 
   return (
