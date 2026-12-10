@@ -11,7 +11,6 @@ import {
   MealThumb,
   ProgressRing,
   SectionHeader,
-  softShadow,
   useThemeColors,
   PRESSED,
 } from '@/components/ui';
@@ -21,6 +20,7 @@ import { planMeals, useMealPlan } from '@/contexts/meal-plan-context';
 import { getProfileInitials, useProfile } from '@/contexts/profile-context';
 import { DEFAULT_DAILY_KCAL, getNutrition } from '@/lib/nutrition';
 import news from '@/data/news.json';
+import { Radius } from '@/constants/theme';
 
 const RECIPES_PER_DAY = 3;
 
@@ -151,7 +151,7 @@ export default function HomeScreen() {
         {recipes.map((meal) => (
           <Pressable
             key={`${meal.category}-${meal.id}`}
-            style={({ pressed }) => [styles.recipeCard, { backgroundColor: colors.cardBackground }, softShadow(colors), pressed && PRESSED]}
+            style={({ pressed }) => [styles.recipeCard, { backgroundColor: colors.cardBackground }, { borderWidth: 1, borderColor: colors.border }, pressed && PRESSED]}
             onPress={() => router.navigate('/recipes')}
             accessibilityRole="button"
             accessibilityLabel={`${meal.name}, ${meal.totalCalories} kcal`}
@@ -181,7 +181,7 @@ export default function HomeScreen() {
           return (
             <Pressable
               key={article.id}
-              style={({ pressed }) => [styles.article, { backgroundColor: colors.cardBackground }, softShadow(colors), pressed && PRESSED]}
+              style={({ pressed }) => [styles.article, { backgroundColor: colors.cardBackground }, { borderWidth: 1, borderColor: colors.border }, pressed && PRESSED]}
               onPress={() => setOpenArticle(open ? null : article.id)}
               accessibilityRole="button"
               accessibilityState={{ expanded: open }}
@@ -218,20 +218,20 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
 
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 60 },
-  date: { fontSize: 13, fontWeight: '600' },
-  avatar: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  date: { fontSize: 13 },
+  avatar: { width: 48, height: 48, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' },
 
   todayWrap: { marginHorizontal: 20, marginTop: 18 },
-  todayCard: { flexDirection: 'row', alignItems: 'center', gap: 16, borderRadius: 26 },
+  todayCard: { flexDirection: 'row', alignItems: 'center', gap: 16, borderRadius: Radius.lg },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 6 },
   link: { fontSize: 13, fontWeight: '700', marginTop: 6 },
   cardLabel: { fontSize: 13, fontWeight: '600' },
 
-  tipCard: { marginHorizontal: 20, marginTop: 14, borderRadius: 24, padding: 16, flexDirection: 'row', gap: 14 },
+  tipCard: { marginHorizontal: 20, marginTop: 14, borderRadius: Radius.lg, padding: 16, flexDirection: 'row', gap: 14 },
   tipIcon: {
     width: 40,
     height: 40,
-    borderRadius: 14,
+    borderRadius: Radius.sm,
     backgroundColor: 'rgba(142,219,90,0.18)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -239,12 +239,12 @@ const styles = StyleSheet.create({
   tipText: { fontSize: 15, lineHeight: 22, marginTop: 4 },
 
   recipeStrip: { paddingHorizontal: 20, paddingBottom: 8, gap: 12 },
-  recipeCard: { width: 168, borderRadius: 24, padding: 10, gap: 8 },
+  recipeCard: { width: 168, borderRadius: Radius.lg, padding: 10, gap: 8 },
   recipeMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  kcal: { fontSize: 12, fontWeight: '800' },
+  kcal: { fontSize: 12, fontWeight: '600' },
 
   articles: { paddingHorizontal: 20, gap: 10 },
-  article: { borderRadius: 22, padding: 12 },
+  article: { borderRadius: Radius.lg, padding: 12 },
   articleTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   meta: { fontSize: 13, marginTop: 4 },
   body: { fontSize: 14, lineHeight: 20, marginTop: 10 },

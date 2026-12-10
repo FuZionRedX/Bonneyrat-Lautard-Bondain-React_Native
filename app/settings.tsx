@@ -3,7 +3,7 @@ import Feather from "@expo/vector-icons/Feather";
 import { BackHeader, Button, GroupCard, ListRow, Sheet, softShadow, PRESSED } from "@/components/ui";
 import { changePassword, deleteAccount, saveProfile } from "@/lib/api";
 import { Language, LANGUAGES, translate } from "@/lib/translations";
-import { Colors, LAST_PROFILE_EMAIL_KEY, THEME_PREF_KEY } from "@/constants/theme";
+import { Colors, LAST_PROFILE_EMAIL_KEY, THEME_PREF_KEY, Radius } from "@/constants/theme";
 import { useMealPlan } from "@/contexts/meal-plan-context";
 import { useProfile } from "@/contexts/profile-context";
 import { useLanguage } from "@/contexts/language-context";
@@ -298,12 +298,12 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { paddingBottom: 120 }, // scroll room above the keyboard
-  segment: { flexDirection: "row", gap: 4, padding: 4, borderRadius: 16, marginVertical: 8 },
+  segment: { flexDirection: "row", gap: 4, padding: 4, borderRadius: Radius.md, marginVertical: 8 },
   wrap: { flexWrap: "wrap" },
   choice: {
     flex: 1,
     minHeight: 46,
-    borderRadius: 12,
+    borderRadius: Radius.sm,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -312,5 +312,5 @@ const styles = StyleSheet.create({
   languageChoice: { flexBasis: "45%" }, // two per row
   choiceText: { fontSize: 14, fontWeight: "700" },
   passwordForm: { paddingVertical: 12, gap: 10 },
-  passwordInput: { minHeight: 50, borderWidth: 1.5, borderRadius: 16, paddingHorizontal: 14, fontSize: 15 },
+  passwordInput: { minHeight: 50, borderWidth: 1.5, borderRadius: Radius.md, paddingHorizontal: 14, fontSize: 15 },
 });

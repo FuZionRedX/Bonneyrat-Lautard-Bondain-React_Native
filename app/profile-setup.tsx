@@ -14,7 +14,7 @@ import Feather from "@expo/vector-icons/Feather";
 
 import { Button, heading, softShadow, type IconName, useThemeColors, PRESSED } from "@/components/ui";
 import { saveProfile } from "@/lib/api";
-import { Colors } from "@/constants/theme";
+import { Colors, Radius } from "@/constants/theme";
 import {
   EMAIL_PATTERN,
   ProfileData,
@@ -394,7 +394,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
 
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingTop: 56 },
-  iconButton: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  iconButton: { width: 44, height: 44, borderRadius: Radius.sm, alignItems: "center", justifyContent: "center" },
   headerStep: { fontSize: 13, fontWeight: "700" },
   stepIndicator: { flex: 1, flexDirection: "row", gap: 6 },
   stepDot: { height: 6, flex: 1, borderRadius: 3 },
@@ -404,26 +404,26 @@ const styles = StyleSheet.create({
 
   fieldWrap: { marginBottom: 14 },
   fieldLabel: { fontSize: 13, fontWeight: "700", marginBottom: 6 },
-  inputShell: { minHeight: 54, borderWidth: 1.5, borderRadius: 18, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 10 },
+  inputShell: { minHeight: 54, borderWidth: 1.5, borderRadius: Radius.md, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 10 },
   input: { flex: 1, minWidth: 0, fontSize: 16, paddingVertical: 12 },
   fieldError: { fontSize: 12, fontWeight: "600", marginTop: 4 },
   rowFields: { flexDirection: "row", gap: 12 },
 
-  segment: { flexDirection: "row", padding: 4, borderRadius: 18, gap: 4, marginBottom: 16 },
-  segmentItem: { flex: 1, minHeight: 46, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  segment: { flexDirection: "row", padding: 4, borderRadius: Radius.md, gap: 4, marginBottom: 16 },
+  segmentItem: { flex: 1, minHeight: 46, borderRadius: Radius.sm, alignItems: "center", justifyContent: "center" },
   segmentText: { fontSize: 15, fontWeight: "700" },
 
-  previewCard: { borderRadius: 20, padding: 16, marginTop: 6, gap: 4 },
+  previewCard: { borderRadius: Radius.lg, padding: 16, marginTop: 6, gap: 4 },
   previewHead: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 },
   previewTitle: { fontSize: 13, fontWeight: "800" },
   previewLine: { fontSize: 14 },
 
   goalGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  goalCard: { flexBasis: "47%", flexGrow: 1, minHeight: 140, borderRadius: 22, padding: 16, gap: 12, borderWidth: 2 },
-  goalIcon: { width: 44, height: 44, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  goalCard: { flexBasis: "47%", flexGrow: 1, minHeight: 140, borderRadius: Radius.lg, padding: 16, gap: 12, borderWidth: 2 },
+  goalIcon: { width: 44, height: 44, borderRadius: Radius.sm, alignItems: "center", justifyContent: "center" },
   goalCheck: { position: "absolute", top: 12, right: 12, width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },
 
-  statusBanner: { flexDirection: "row", alignItems: "center", gap: 8, marginHorizontal: 24, padding: 12, borderRadius: 14 },
+  statusBanner: { flexDirection: "row", alignItems: "center", gap: 8, marginHorizontal: 24, padding: 12, borderRadius: Radius.sm },
   statusText: { flex: 1, fontSize: 13, fontWeight: "600" },
   bottomNav: { flexDirection: "row", paddingHorizontal: 24, paddingTop: 12, paddingBottom: 30 },
 });

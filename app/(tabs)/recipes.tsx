@@ -23,7 +23,6 @@ import {
   ScreenTitle,
   SectionHeader,
   Sheet,
-  softShadow,
   useThemeColors,
   PRESSED,
 } from '@/components/ui';
@@ -35,6 +34,7 @@ import { Meal, MealCategory, useMealPlan } from '@/contexts/meal-plan-context';
 import { useProfile } from '@/contexts/profile-context';
 import { useLanguage } from '@/contexts/language-context';
 import { useRouter } from 'expo-router';
+import { Radius } from '@/constants/theme';
 
 const NO_MEALS: Record<MealCategory, Meal[]> = { breakfast: [], lunch: [], dinner: [], snack: [] };
 
@@ -269,7 +269,7 @@ export default function RecipesScreen() {
                   accessibilityRole="tab"
                   accessibilityState={{ selected: active }}
                   onPress={() => setActiveCategory(category)}
-                  style={({ pressed }) => [styles.tab, active ? { backgroundColor: colors.text } : [{ backgroundColor: colors.cardBackground }, softShadow(colors)], pressed && PRESSED]}
+                  style={({ pressed }) => [styles.tab, active ? { backgroundColor: colors.text, borderColor: colors.text } : { backgroundColor: colors.cardBackground, borderColor: colors.border }, pressed && PRESSED]}
                 >
                   <Text style={[styles.tabText, { color: active ? colors.screenBackground : colors.tertiaryText }]}>
                     {t(CATEGORY_LABELS[category])}
@@ -299,7 +299,7 @@ export default function RecipesScreen() {
           styles.option,
           selected
             ? { backgroundColor: colors.selectedBackground, borderColor: colors.primary }
-            : [{ backgroundColor: colors.cardBackground, borderColor: 'transparent' }, softShadow(colors)],
+            : { backgroundColor: colors.cardBackground, borderColor: colors.border },
         ]}
       >
         <Pressable
@@ -475,39 +475,39 @@ const styles = StyleSheet.create({
 
   baseline: { fontSize: 14, lineHeight: 20 },
   baselineValue: { fontWeight: '700' },
-  advice: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', marginTop: 12, padding: 12, borderRadius: 16 },
+  advice: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', marginTop: 12, padding: 12, borderRadius: Radius.md },
   adviceTitle: { fontSize: 13, fontWeight: '800', marginBottom: 2 },
   adviceText: { fontSize: 13, lineHeight: 19 },
 
-  combo: { marginHorizontal: 20, marginTop: 12, borderRadius: 26, padding: 16, borderWidth: 1 },
+  combo: { marginHorizontal: 20, marginTop: 12, borderRadius: Radius.lg, padding: 16, borderWidth: 1 },
   comboHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   comboSub: { fontSize: 13, marginTop: 4 },
   comboRow: { flexDirection: 'row', marginVertical: 14 },
   comboItem: { flex: 1, alignItems: 'center', gap: 4 },
-  comboCat: { fontSize: 11, fontWeight: '700' },
+  comboCat: { fontSize: 11, fontWeight: '500' },
   comboKcal: { fontSize: 12, fontWeight: '700' },
   comboButtons: { flexDirection: 'row', gap: 8 },
 
   unselect: { paddingVertical: 8 },
   unselectText: { fontSize: 13, fontWeight: '700' },
   tabs: { paddingHorizontal: 20, gap: 8, paddingBottom: 6 },
-  tab: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 16, borderRadius: 999 },
+  tab: { borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 16, borderRadius: Radius.pill },
   tabText: { fontSize: 14, fontWeight: '700' },
   tabCount: { minWidth: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
   tabCountText: { fontSize: 11, fontWeight: '800' },
-  tabHint: { marginHorizontal: 24, marginTop: 6, fontSize: 13, fontWeight: '600' },
+  tabHint: { marginHorizontal: 24, marginTop: 6, fontSize: 13 },
 
-  option: { marginHorizontal: 20, marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 20, borderWidth: 2 },
+  option: { marginHorizontal: 20, marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: Radius.lg, borderWidth: 2 },
   optionSelect: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   optionName: { fontSize: 15, fontWeight: '700' },
   optionMeta: { fontSize: 12, marginTop: 3 },
   check: { width: 30, height: 30, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
 
-  finalPlan: { marginHorizontal: 20, marginTop: 16, borderRadius: 24, padding: 18, gap: 8 },
+  finalPlan: { marginHorizontal: 20, marginTop: 16, borderRadius: Radius.lg, padding: 18, gap: 8 },
   finalRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   finalDot: { width: 10, height: 10, borderRadius: 5 },
   finalMeal: { flex: 1, fontSize: 14 },
-  finalKcal: { fontSize: 13, fontWeight: '700' },
+  finalKcal: { fontSize: 13, fontWeight: '500' },
   finalDivider: { height: 1, marginVertical: 4 },
 
   empty: { alignItems: 'center', gap: 10, padding: 20 },
@@ -520,7 +520,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 48,
     paddingHorizontal: 10,
-    borderRadius: 18,
+    borderRadius: Radius.md,
     borderWidth: 1.5,
     borderStyle: 'dashed',
     flexDirection: 'row',
@@ -530,5 +530,5 @@ const styles = StyleSheet.create({
   },
   historyText: { flexShrink: 1, fontSize: 14, fontWeight: '700', textAlign: 'center' },
   attribution: { alignSelf: 'center', marginTop: 16, padding: 8 },
-  attributionText: { fontSize: 12, fontWeight: '600', textDecorationLine: 'underline' },
+  attributionText: { fontSize: 12, textDecorationLine: 'underline' },
 });

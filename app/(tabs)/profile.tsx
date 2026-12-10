@@ -17,7 +17,7 @@ import Feather from "@expo/vector-icons/Feather";
 
 import { Button, Card, CapsLabel, GroupCard, heading, ListRow, Pill, SectionHeader, softShadow, useThemeColors, PRESSED } from "@/components/ui";
 import { getNutrition } from "@/lib/nutrition";
-import { LAST_PROFILE_EMAIL_KEY } from "@/constants/theme";
+import { LAST_PROFILE_EMAIL_KEY, Radius } from "@/constants/theme";
 import { useMealPlan } from "@/contexts/meal-plan-context";
 import { EMAIL_PATTERN, getProfileInitials, useProfile } from "@/contexts/profile-context";
 import { useLanguage } from "@/contexts/language-context";
@@ -268,7 +268,7 @@ export default function ProfileScreen() {
   }
 
   const stat = (label: string, value: string, unit = "") => (
-    <View style={[styles.stat, { backgroundColor: colors.cardBackground }, softShadow(colors)]}>
+    <View style={[styles.stat, { backgroundColor: colors.cardBackground }, { borderWidth: 1, borderColor: colors.border }]}>
       <Text style={[styles.statLabel, { color: colors.secondaryText }]}>{label}</Text>
       <Text style={[heading(20), { color: colors.text }]}>
         {value || "--"}
@@ -366,7 +366,7 @@ const styles = StyleSheet.create({
   loginPanel: { paddingHorizontal: 24, paddingTop: 24 },
   loginSubtitle: { fontSize: 15, lineHeight: 21, textAlign: "center", marginTop: 6, marginBottom: 12 },
   inputLabel: { fontSize: 13, fontWeight: "700", marginTop: 14, marginBottom: 6 },
-  inputShell: { minHeight: 54, borderWidth: 1.5, borderRadius: 18, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 10 },
+  inputShell: { minHeight: 54, borderWidth: 1.5, borderRadius: Radius.md, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 10 },
   loginInput: { flex: 1, minWidth: 0, fontSize: 16, paddingVertical: 12 },
   eyeButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center", marginRight: -10 },
   loginError: { marginTop: 6, fontSize: 13, fontWeight: "600" },
@@ -379,7 +379,7 @@ const styles = StyleSheet.create({
   header: { alignItems: "center", paddingTop: 60, paddingHorizontal: 20 },
   avatar: { width: 88, height: 88, borderRadius: 30, alignItems: "center", justifyContent: "center" },
   email: { fontSize: 14, marginTop: 2 },
-  goalPill: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 10, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
+  goalPill: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 10, paddingHorizontal: 12, paddingVertical: 6, borderRadius: Radius.pill },
   goalText: { fontSize: 12, fontWeight: "700" },
 
   bmiCard: { marginHorizontal: 20, marginTop: 18 },
@@ -388,11 +388,11 @@ const styles = StyleSheet.create({
   scale: { flexDirection: "row", borderRadius: 5, overflow: "visible", marginTop: 12, height: 10 },
   marker: { position: "absolute", top: -5, width: 8, height: 20, borderRadius: 4, borderWidth: 2, marginLeft: -4 },
   scaleLabels: { flexDirection: "row", justifyContent: "space-between", marginTop: 6 },
-  scaleLabel: { fontSize: 10, fontWeight: "600" },
+  scaleLabel: { fontSize: 10 },
   bmiDesc: { fontSize: 13, lineHeight: 19, marginTop: 10 },
 
   stats: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 20 },
-  stat: { flexBasis: "48%", flexGrow: 1, borderRadius: 16, padding: 12 },
+  stat: { flexBasis: "48%", flexGrow: 1, borderRadius: Radius.md, padding: 12 },
   statLabel: { fontSize: 11, fontWeight: "700" },
   statUnit: { fontSize: 12 },
 });

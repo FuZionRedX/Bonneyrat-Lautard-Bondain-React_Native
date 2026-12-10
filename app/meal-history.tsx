@@ -170,13 +170,13 @@ const styles = StyleSheet.create({
   dayHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   planned: { marginTop: 4 },
   dayTotal: { fontSize: 14, fontWeight: '800' },
-  dayTarget: { fontSize: 12, fontWeight: '600' },
+  dayTarget: { fontSize: 12 },
   bar: { marginTop: 10, marginBottom: 6 },
 
   mealRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8 },
   mealName: { fontSize: 14, fontWeight: '600' },
-  mealCat: { fontSize: 12, fontWeight: '700', marginTop: 1 },
-  mealKcal: { fontSize: 13, fontWeight: '700' },
+  mealCat: { fontSize: 12, fontWeight: '600', marginTop: 1 },
+  mealKcal: { fontSize: 13, fontWeight: '500' },
 
   empty: { alignItems: 'center', gap: 10, padding: 20 },
   emptyImage: { width: 110, height: 110, borderRadius: 55 },

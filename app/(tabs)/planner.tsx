@@ -25,7 +25,6 @@ import {
   ProgressRing,
   SectionHeader,
   Sheet,
-  softShadow,
   useThemeColors,
   PRESSED,
 } from "@/components/ui";
@@ -34,6 +33,7 @@ import { DEFAULT_DAILY_KCAL, getNutrition } from "@/lib/nutrition";
 import { MealCategory, useMealPlan } from "@/contexts/meal-plan-context";
 import { useProfile } from "@/contexts/profile-context";
 import { useLanguage } from "@/contexts/language-context";
+import { Radius } from "@/constants/theme";
 
 export default function PlannerScreen() {
   const router = useRouter();
@@ -158,7 +158,7 @@ export default function PlannerScreen() {
               <Pressable
                 key={d.key}
                 onPress={() => setPlanDate(d.key)}
-                style={({ pressed }) => [styles.dayChip, selected ? { backgroundColor: colors.primary } : [{ backgroundColor: colors.cardBackground }, softShadow(colors)], pressed && PRESSED]}
+                style={({ pressed }) => [styles.dayChip, selected ? { backgroundColor: colors.primary, borderColor: colors.primary } : { backgroundColor: colors.cardBackground, borderColor: colors.border }, pressed && PRESSED]}
                 accessibilityRole="button"
                 accessibilityLabel={t("Plan {date}", { date: d.long })}
                 accessibilityState={{ selected }}
@@ -442,16 +442,16 @@ const styles = StyleSheet.create({
 
   header: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingHorizontal: 20, paddingTop: 60 },
   subGreeting: { fontSize: 14, marginTop: 3 },
-  bmiBadge: { alignItems: "center", borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8 },
-  bmiLabel: { fontSize: 10, fontWeight: "800", letterSpacing: 1 },
+  bmiBadge: { alignItems: "center", borderRadius: Radius.md, paddingHorizontal: 12, paddingVertical: 8 },
+  bmiLabel: { fontSize: 11, fontWeight: "600" },
 
   dayStrip: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 8, gap: 8 },
-  dayChip: { width: 54, height: 72, borderRadius: 18, alignItems: "center", justifyContent: "center", gap: 2 },
+  dayChip: { borderWidth: 1, width: 54, height: 72, borderRadius: Radius.md, alignItems: "center", justifyContent: "center", gap: 2 },
   dayChipWeekday: { fontSize: 11, fontWeight: "600" },
   dayDot: { width: 5, height: 5, borderRadius: 3, marginTop: 2 },
 
 
-  targetCard: { marginHorizontal: 20, marginTop: 12, borderRadius: 26, padding: 18, flexDirection: "row", alignItems: "center", gap: 18 },
+  targetCard: { marginHorizontal: 20, marginTop: 12, borderRadius: Radius.lg, padding: 18, flexDirection: "row", alignItems: "center", gap: 18 },
   targetInfo: { flex: 1, gap: 10 },
   overLimitAlert: { marginHorizontal: 24, marginTop: 10, fontSize: 13, fontWeight: "600" },
 
@@ -462,7 +462,7 @@ const styles = StyleSheet.create({
   mealRow: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 6 },
   mealName: { fontSize: 15, fontWeight: "700" },
   mealDetail: { fontSize: 12, marginTop: 2 },
-  mealKcal: { fontSize: 14, fontWeight: "700" },
+  mealKcal: { fontSize: 14, fontWeight: "500" },
 
   emptyCard: { alignItems: "center", gap: 8, padding: 20 },
   emptyImage: { width: 120, height: 120, borderRadius: 60, marginBottom: 4 },
@@ -471,7 +471,7 @@ const styles = StyleSheet.create({
 
   historyLink: {
     minHeight: 52,
-    borderRadius: 18,
+    borderRadius: Radius.md,
     borderWidth: 1.5,
     borderStyle: "dashed",
     flexDirection: "row",
@@ -486,6 +486,6 @@ const styles = StyleSheet.create({
 
   form: { flex: 1 },
   inputLabel: { fontSize: 13, fontWeight: "700", marginBottom: 6, marginTop: 4 },
-  input: { minHeight: 50, borderWidth: 1.5, borderRadius: 16, paddingHorizontal: 14, fontSize: 16, marginBottom: 8 },
+  input: { minHeight: 50, borderWidth: 1.5, borderRadius: Radius.md, paddingHorizontal: 14, fontSize: 16, marginBottom: 8 },
   formButtons: { flexDirection: "row", gap: 10, marginTop: 16 },
 });

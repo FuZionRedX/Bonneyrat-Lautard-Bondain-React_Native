@@ -111,7 +111,8 @@ export const Fonts = {
   headingBold: 'Nunito_800ExtraBold',
 };
 
-export const Radius = { sm: 12, md: 16, lg: 22, xl: 26, pill: 999 };
+// Corners: sm for small controls, md for inputs, buttons and chips, lg for cards and sheets.
+export const Radius = { sm: 12, md: 16, lg: 20, pill: 999 };
 
 export const THEME_PREF_KEY = "theme_preference";
 // Email pre-filled on the login screen; deleting the account clears it.

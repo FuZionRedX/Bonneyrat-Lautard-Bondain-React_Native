@@ -4,6 +4,7 @@ import { Image, Linking, ScrollView, StyleSheet, Text, View } from "react-native
 
 import { BackHeader, Button, GroupCard, heading, ListRow, useThemeColors } from "@/components/ui";
 import { useLanguage } from "@/contexts/language-context";
+import { Radius } from "@/constants/theme";
 
 const SUPPORT_EMAIL = "support@vitalsync.app";
 const SUPPORT_PHONE = "+44 7398116388";
@@ -59,7 +60,7 @@ const styles = StyleSheet.create({
   hero: {
     marginHorizontal: 20,
     marginTop: 4,
-    borderRadius: 26,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     padding: 18,
     flexDirection: "row",

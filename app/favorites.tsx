@@ -4,10 +4,11 @@ import { ActivityIndicator, FlatList, Linking, Pressable, StyleSheet, Text, View
 
 import Feather from '@expo/vector-icons/Feather';
 
-import { BackHeader, Card, ErrorRetry, MealThumb, softShadow, useThemeColors, PRESSED } from '@/components/ui';
+import { BackHeader, Card, ErrorRetry, MealThumb, useThemeColors, PRESSED } from '@/components/ui';
 import { useLanguage } from '@/contexts/language-context';
 import { useProfile } from '@/contexts/profile-context';
 import { FavoriteRecipe, getFavoriteRecipes } from '@/lib/api';
+import { Radius } from '@/constants/theme';
 
 // The recipes the user marked as favourite on the recipe page. Opened from the Recipes tab.
 export default function FavoritesScreen() {
@@ -70,7 +71,7 @@ export default function FavoritesScreen() {
           accessibilityRole="button"
           accessibilityLabel={`${recipe.name}, ${recipe.totalCalories} kcal`}
           onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: recipe.id } })}
-          style={({ pressed }) => [styles.row, { backgroundColor: colors.cardBackground }, softShadow(colors), pressed && PRESSED]}
+          style={({ pressed }) => [styles.row, { backgroundColor: colors.cardBackground }, { borderWidth: 1, borderColor: colors.border }, pressed && PRESSED]}
         >
           {/* The category only picks a fallback picture when FatSecret has no photo. */}
           <MealThumb meal={{ ...recipe, category: 'lunch' }} size={64} />
@@ -99,10 +100,10 @@ const styles = StyleSheet.create({
   loader: { marginTop: 40 },
   message: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
 
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 20, marginTop: 10, padding: 10, borderRadius: 20 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 20, marginTop: 10, padding: 10, borderRadius: Radius.lg },
   name: { fontSize: 15, fontWeight: '700' },
   meta: { fontSize: 12, marginTop: 3 },
 
   attribution: { alignSelf: 'center', marginTop: 16, padding: 8 },
-  attributionText: { fontSize: 12, fontWeight: '600', textDecorationLine: 'underline' },
+  attributionText: { fontSize: 12, textDecorationLine: 'underline' },
 });

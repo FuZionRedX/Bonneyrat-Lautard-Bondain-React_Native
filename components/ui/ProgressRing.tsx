@@ -67,5 +67,5 @@ export function ProgressRing({
 
 const styles = StyleSheet.create({
   ringCenter: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
-  ringSub: { fontSize: 11, fontWeight: '600', marginTop: 2 },
+  ringSub: { fontSize: 11, marginTop: 2 },
 });

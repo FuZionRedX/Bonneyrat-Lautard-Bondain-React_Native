@@ -6,6 +6,7 @@ import { BackHeader, Button, Card, ErrorRetry, heading, Pill, Sheet, useThemeCol
 import { useLanguage } from '@/contexts/language-context';
 import { useProfile } from '@/contexts/profile-context';
 import { fetchRecipeDetail, getFavoriteIds, RecipeDetail, saveFavorite } from '@/lib/api';
+import { Radius } from '@/constants/theme';
 
 // How to cook one FatSecret recipe. Opened from the book button of a recipe on the Recipes tab.
 export default function RecipeScreen() {
@@ -154,7 +155,7 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 32 },
   loader: { marginTop: 40 },
 
-  image: { marginHorizontal: 20, marginTop: 12, height: 220, borderRadius: 24 },
+  image: { marginHorizontal: 20, marginTop: 12, height: 220, borderRadius: Radius.lg },
   title: { marginHorizontal: 20, marginTop: 16 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginHorizontal: 20, marginTop: 10 },
 
@@ -166,5 +167,5 @@ const styles = StyleSheet.create({
   stepNumberText: { fontSize: 12, fontWeight: '800' },
 
   attribution: { alignSelf: 'center', marginTop: 16, padding: 8 },
-  attributionText: { fontSize: 12, fontWeight: '600', textDecorationLine: 'underline' },
+  attributionText: { fontSize: 12, textDecorationLine: 'underline' },
 });

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, StyleSheet, Text, View } from 'react-native';
 
 import { heading, type IconName, useThemeColors } from './theme';
+import { Radius } from '@/constants/theme';
 
 type SheetTone = 'success' | 'danger' | 'info';
 
@@ -63,7 +64,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   sheetHandle: { width: 40, height: 5, borderRadius: 3 },
-  sheetIcon: { width: 64, height: 64, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
+  sheetIcon: { width: 64, height: 64, borderRadius: Radius.lg, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   sheetMessage: { fontSize: 15, lineHeight: 22, textAlign: 'center' },
   sheetButtons: { flexDirection: 'row', gap: 10, alignSelf: 'stretch', marginTop: 8 },
 });

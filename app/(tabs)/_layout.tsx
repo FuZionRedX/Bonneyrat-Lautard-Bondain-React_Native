@@ -8,6 +8,7 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 
 import { useLanguage } from "@/contexts/language-context";
 import { useThemeColors } from "@/components/ui";
+import { Radius } from "@/constants/theme";
 
 // Swipeable pager with a floating, rounded tab bar at the bottom: pages sit side
 // by side and follow the finger when swiping. Screens are created up front
@@ -42,7 +43,7 @@ export default function TabLayout() {
           marginHorizontal: 12,
           marginTop: 6,
           marginBottom: Math.max(insets.bottom, 12),
-          borderRadius: 26,
+          borderRadius: Radius.lg,
           borderWidth: 1,
           borderColor: colors.border,
           overflow: "hidden",
@@ -56,7 +57,7 @@ export default function TabLayout() {
           backgroundColor: colors.primaryLight,
           top: 6,
           height: 52,
-          borderRadius: 18,
+          borderRadius: Radius.md,
         },
         tabBarItemStyle: { height: 64, paddingVertical: 0 },
         tabBarLabelStyle: {

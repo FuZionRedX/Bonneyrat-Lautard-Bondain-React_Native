@@ -9,6 +9,7 @@ import { BackHeader, Button, Card, CapsLabel, CategoryPicker, heading, Pill, use
 import { useLanguage } from '@/contexts/language-context';
 import { MealCategory, useMealPlan } from '@/contexts/meal-plan-context';
 import { fetchAdditives, fetchProduct, parseAdditives, type AdditiveInfo, type FoodProduct } from '@/lib/openfoodfacts';
+import { Radius } from '@/constants/theme';
 
 type ScanState =
   | { status: 'scanning' }
@@ -338,10 +339,10 @@ const styles = StyleSheet.create({
   stretch: { alignSelf: 'stretch' },
   loader: { marginTop: 40 },
   message: { fontSize: 14, lineHeight: 20, textAlign: 'center', marginHorizontal: 24, marginTop: 12 },
-  camera: { height: 380, marginHorizontal: 20, marginTop: 14, borderRadius: 26, overflow: 'hidden' },
+  camera: { height: 380, marginHorizontal: 20, marginTop: 14, borderRadius: Radius.lg, overflow: 'hidden' },
 
   productHead: { flexDirection: 'row', gap: 14, alignItems: 'center' },
-  productImage: { width: 84, height: 84, borderRadius: 18 },
+  productImage: { width: 84, height: 84, borderRadius: Radius.md },
   noImage: { alignItems: 'center', justifyContent: 'center' },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   muted: { fontSize: 13, marginTop: 4 },
@@ -359,7 +360,7 @@ const styles = StyleSheet.create({
   bold: { fontWeight: '700' },
 
   inputLabel: { fontSize: 13, fontWeight: '700', marginBottom: 6 },
-  input: { minHeight: 50, borderWidth: 1.5, borderRadius: 16, paddingHorizontal: 14, fontSize: 16, marginBottom: 12 },
+  input: { minHeight: 50, borderWidth: 1.5, borderRadius: Radius.md, paddingHorizontal: 14, fontSize: 16, marginBottom: 12 },
   source: { fontSize: 12, textAlign: 'center', marginTop: 14 },
   manualRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   manualInput: { flex: 1, marginBottom: 0 },

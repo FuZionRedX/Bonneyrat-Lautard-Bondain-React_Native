@@ -2,6 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { ActivityIndicator, Pressable, type StyleProp, StyleSheet, Text, type ViewStyle } from 'react-native';
 
 import { type IconName, useThemeColors } from './theme';
+import { Radius } from '@/constants/theme';
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
@@ -64,7 +65,7 @@ export function Button({
 const styles = StyleSheet.create({
   button: {
     minHeight: 52,
-    borderRadius: 18,
+    borderRadius: Radius.md,
     borderWidth: 1,
     paddingHorizontal: 18,
     flexDirection: 'row',
@@ -72,5 +73,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  buttonText: { fontSize: 16, fontWeight: '800' },
+  buttonText: { fontSize: 16, fontWeight: '700' },
 });

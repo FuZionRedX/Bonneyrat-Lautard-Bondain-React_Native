@@ -4,6 +4,7 @@ import { CATEGORY_LABELS, CATEGORY_ORDER } from '@/constants/meals';
 import { useLanguage } from '@/contexts/language-context';
 import type { MealCategory } from '@/contexts/meal-plan-context';
 import { categoryColors, PRESSED, useThemeColors } from './theme';
+import { Radius } from '@/constants/theme';
 
 // One tappable chip per meal category, the chosen one filled.
 export function CategoryPicker({ value, onChange }: { value: MealCategory; onChange: (category: MealCategory) => void }) {
@@ -34,6 +35,6 @@ export function CategoryPicker({ value, onChange }: { value: MealCategory; onCha
 
 const styles = StyleSheet.create({
   categoryPicker: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  categoryPickerChip: { minHeight: 40, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center' },
+  categoryPickerChip: { minHeight: 40, paddingHorizontal: 14, borderRadius: Radius.pill, justifyContent: 'center' },
   categoryPickerText: { fontSize: 13, fontWeight: '700' },
 });
