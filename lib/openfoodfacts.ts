@@ -28,6 +28,9 @@ export interface FoodProduct {
   novaGroup: number | null;
 }
 
+// Open Food Facts asks apps to identify themselves.
+const HEADERS = { "User-Agent": "VitalSync/1.0 (student project)" };
+
 const FIELDS = [
   "product_name",
   "brands",
@@ -133,9 +136,8 @@ export function parseAdditives(codes: string[], additivesJson: any, classesJson:
 // Names, roles and risk of each additive. Throws when the server can't be reached.
 export async function fetchAdditives(codes: string[], lang: string): Promise<AdditiveInfo[]> {
   if (codes.length === 0) return [];
-  const headers = { "User-Agent": "VitalSync/1.0 (student project)" };
   const tags = codes.map((code) => `en:${code.toLowerCase()}`);
-  const res = await fetch(taxonomyUrl("additives", tags, "name,additives_classes,efsa_evaluation_overexposure_risk,description,wikipedia"), { headers });
+  const res = await fetch(taxonomyUrl("additives", tags, "name,additives_classes,efsa_evaluation_overexposure_risk,description,wikipedia"), { headers: HEADERS });
   if (!res.ok) throw new Error(`Open Food Facts HTTP ${res.status}`);
   const additivesJson = await res.json();
 
@@ -144,7 +146,7 @@ export async function fetchAdditives(codes: string[], lang: string): Promise<Add
   let classesJson = {};
   if (classTags.length > 0) {
     try {
-      const classRes = await fetch(taxonomyUrl("additives_classes", classTags, "name"), { headers });
+      const classRes = await fetch(taxonomyUrl("additives_classes", classTags, "name"), { headers: HEADERS });
       if (classRes.ok) classesJson = await classRes.json();
     } catch {
       /* keep the raw class tags */
@@ -157,8 +159,7 @@ export async function fetchAdditives(codes: string[], lang: string): Promise<Add
 export async function fetchProduct(barcode: string): Promise<FoodProduct | null> {
   const res = await fetch(
     `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(barcode)}.json?fields=${FIELDS}`,
-    // Open Food Facts asks apps to identify themselves.
-    { headers: { "User-Agent": "VitalSync/1.0 (student project)" } },
+    { headers: HEADERS },
   );
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Open Food Facts HTTP ${res.status}`);
