@@ -222,10 +222,7 @@ export default function RecipesScreen() {
       {categoryTargets && suggestedCombo && (
         <>
           <View style={[styles.combo, { backgroundColor: colors.primaryLight, borderColor: colors.border }]}>
-            <View style={styles.comboHead}>
-              <Feather name="zap" size={16} color={colors.primaryText} />
-              <Text style={[heading(16, 'bold'), { color: colors.primaryText }]}>{t("Suggested Combo")}</Text>
-            </View>
+            <Text style={[heading(16, 'bold'), { color: colors.primaryText }]}>{t("Suggested Combo")}</Text>
             <Text style={[styles.comboSub, { color: colors.tertiaryText }]}>
               {t("Best match for your {n} kcal target", { n: dailyCalories ?? "" })} · {t("Total")} {suggestedComboCalories} kcal
             </Text>
@@ -480,7 +477,6 @@ const styles = StyleSheet.create({
   adviceText: { fontSize: 13, lineHeight: 19 },
 
   combo: { marginHorizontal: 20, marginTop: 12, borderRadius: Radius.lg, padding: 16, borderWidth: 1 },
-  comboHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   comboSub: { fontSize: 13, marginTop: 4 },
   comboRow: { flexDirection: 'row', marginVertical: 14 },
   comboItem: { flex: 1, alignItems: 'center', gap: 4 },
@@ -521,8 +517,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: 10,
     borderRadius: Radius.md,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
+    borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

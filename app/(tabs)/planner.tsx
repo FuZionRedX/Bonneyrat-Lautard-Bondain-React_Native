@@ -472,8 +472,7 @@ const styles = StyleSheet.create({
   historyLink: {
     minHeight: 52,
     borderRadius: Radius.md,
-    borderWidth: 1.5,
-    borderStyle: "dashed",
+    borderWidth: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
