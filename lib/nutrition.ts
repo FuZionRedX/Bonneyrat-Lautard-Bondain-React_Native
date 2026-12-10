@@ -8,8 +8,10 @@ const ACTIVITY_FACTOR = 1.35;
 // Daily kcal deficit required to lose ~0.5 kg/week (standard clinical guideline)
 const WEIGHT_LOSS_DEFICIT = 500;
 const MIN_DAILY_KCAL = 1200;
+// Shown as the day's goal while the profile has no target (age, height or weight missing).
+export const DEFAULT_DAILY_KCAL = 2000;
 
-export function parseProfileNumber(value: string) {
+function parseProfileNumber(value: string) {
   return Number.parseFloat(value.replace(",", "."));
 }
 
@@ -21,7 +23,7 @@ function getGender(genderValue: string): Gender {
 }
 
 // Written as `!(x > 0)` so empty fields (NaN) also return null.
-export function calculateBmi(weightKg: number, heightCm: number) {
+function calculateBmi(weightKg: number, heightCm: number) {
   if (!(weightKg > 0 && heightCm > 0)) return null;
   return weightKg / (heightCm / 100) ** 2;
 }

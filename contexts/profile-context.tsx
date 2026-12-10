@@ -98,6 +98,9 @@ export function useProfile() {
   return context;
 }
 
+// Same check on login and sign-up.
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export function getProfileInitials(fullName: string) {
   const parts = fullName.trim().split(/\s+/).filter(Boolean);
 
