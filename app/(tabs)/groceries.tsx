@@ -1,20 +1,18 @@
 import React, { useMemo, useState } from 'react';
 import {
+  FlatList,
   Image,
-  ScrollView,
+  Pressable,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 
 import Feather from '@expo/vector-icons/Feather';
 
-import { Button, Card, heading, ProgressBar, ScreenTitle, Sheet, softShadow } from '@/components/ui/kit';
-import { Colors } from '@/constants/theme';
+import { Button, Card, heading, ProgressBar, ScreenTitle, Sheet, useThemeColors, PRESSED } from '@/components/ui';
 import { useMealPlan } from '@/contexts/meal-plan-context';
 import { useLanguage } from '@/contexts/language-context';
-import { useColorScheme } from '@/hooks/use-color-scheme';
 
 interface GroceryItem {
   key: string;
@@ -25,8 +23,7 @@ interface GroceryItem {
 
 export default function GroceriesScreen() {
   const { selectedMeals } = useMealPlan();
-  const colorScheme = useColorScheme() ?? 'light';
-  const colors = Colors[colorScheme];
+  const colors = useThemeColors();
   const { t } = useLanguage();
   const [checkedKeys, setCheckedKeys] = useState<Set<string>>(new Set());
   const [dismissed, setDismissed] = useState(false);
@@ -69,81 +66,86 @@ export default function GroceriesScreen() {
 
   return (
     <>
-      <ScrollView
+      <FlatList
         style={[styles.container, { backgroundColor: colors.screenBackground }]}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
-      >
-        <ScreenTitle
-          title={t("Groceries")}
-          subtitle={visibleItems.length > 0 ? t("Shopping list") : t("No meals selected yet")}
-        />
-
-        {visibleItems.length > 0 ? (
+        data={visibleItems}
+        keyExtractor={(item) => item.key}
+        ListHeaderComponent={
           <>
-            <Card style={styles.block}>
-              <View style={styles.progressHead}>
-                <Text style={[heading(22), { color: colors.text }]}>
-                  {t("{checked} / {total} items checked", { checked: checkedCount, total: visibleItems.length })}
-                </Text>
-                <Text style={[heading(16, 'bold'), { color: colors.primaryText }]}>{Math.round(progress * 100)}%</Text>
-              </View>
-              <ProgressBar progress={progress} />
-            </Card>
-
-            <View style={[styles.list, { backgroundColor: colors.cardBackground }, softShadow(colors)]}>
-              {visibleItems.map((item, index) => {
-                const checked = checkedKeys.has(item.key);
-                return (
-                  <TouchableOpacity
-                    key={item.key}
-                    style={[styles.itemRow, index < visibleItems.length - 1 && { borderBottomWidth: 1, borderBottomColor: colors.border }]}
-                    onPress={() => toggle(item.key)}
-                    activeOpacity={0.7}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked }}
-                    accessibilityLabel={`${item.name}, ${item.uses.map((u) => (u.qty ? t("{qty} for {meal}", { qty: u.qty, meal: u.mealName }) : u.mealName)).join(', ')}`}
-                  >
-                    <View
-                      style={[
-                        styles.checkbox,
-                        checked ? { backgroundColor: colors.primary, borderColor: colors.primary } : { borderColor: colors.border },
-                      ]}
-                    >
-                      {checked && <Feather name="check" size={16} color={colors.onPrimary} />}
-                    </View>
-                    <View style={styles.itemInfo}>
-                      <Text
-                        style={[
-                          styles.itemName,
-                          { color: colors.text },
-                          checked && { textDecorationLine: 'line-through', color: colors.secondaryText },
-                        ]}
-                      >
-                        {item.name}
-                      </Text>
-                      {item.uses.map((u, i) => (
-                        <Text key={i} style={[styles.itemQty, { color: colors.secondaryText }]}>
-                          {u.qty ? t("{qty} for {meal}", { qty: u.qty, meal: u.mealName }) : u.mealName}
-                        </Text>
-                      ))}
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            <Button label={t("Done")} icon="check-circle" onPress={() => setShowClearModal(true)} style={styles.doneButton} />
+            <ScreenTitle
+              title={t("Groceries")}
+              subtitle={visibleItems.length > 0 ? t("Shopping list") : t("No meals selected yet")}
+            />
+            {visibleItems.length > 0 ? (
+              <Card style={[styles.block, styles.progressCard]}>
+                <View style={styles.progressHead}>
+                  <Text style={[heading(22), { color: colors.text }]}>
+                    {t("{checked} / {total} items checked", { checked: checkedCount, total: visibleItems.length })}
+                  </Text>
+                  <Text style={[heading(16, 'bold'), { color: colors.primaryText }]}>{Math.round(progress * 100)}%</Text>
+                </View>
+                <ProgressBar progress={progress} />
+              </Card>
+            ) : null}
           </>
-        ) : (
+        }
+        renderItem={({ item, index }) => {
+          const checked = checkedKeys.has(item.key);
+          const last = index === visibleItems.length - 1;
+          return (
+            // The rows together look like one card: the first and last round its corners.
+            <View style={[styles.itemCell, { backgroundColor: colors.cardBackground }, index === 0 && styles.firstCell, last && styles.lastCell]}>
+              <Pressable
+                style={({ pressed }) => [styles.itemRow, !last && { borderBottomWidth: 1, borderBottomColor: colors.border }, pressed && PRESSED]}
+                onPress={() => toggle(item.key)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked }}
+                accessibilityLabel={`${item.name}, ${item.uses.map((u) => (u.qty ? t("{qty} for {meal}", { qty: u.qty, meal: u.mealName }) : u.mealName)).join(', ')}`}
+              >
+                <View
+                  style={[
+                    styles.checkbox,
+                    checked ? { backgroundColor: colors.primary, borderColor: colors.primary } : { borderColor: colors.border },
+                  ]}
+                >
+                  {checked && <Feather name="check" size={16} color={colors.onPrimary} />}
+                </View>
+                <View style={styles.itemInfo}>
+                  <Text
+                    style={[
+                      styles.itemName,
+                      { color: colors.text },
+                      checked && { textDecorationLine: 'line-through', color: colors.secondaryText },
+                    ]}
+                  >
+                    {item.name}
+                  </Text>
+                  {item.uses.map((u, i) => (
+                    <Text key={i} style={[styles.itemQty, { color: colors.secondaryText }]}>
+                      {u.qty ? t("{qty} for {meal}", { qty: u.qty, meal: u.mealName }) : u.mealName}
+                    </Text>
+                  ))}
+                </View>
+              </Pressable>
+            </View>
+          );
+        }}
+        ListEmptyComponent={
           <Card style={[styles.block, styles.empty]}>
             <Image source={require('@/assets/images/food/hummus.png')} style={styles.emptyImage} accessible={false} />
             <Text style={[styles.emptyText, { color: colors.tertiaryText }]}>
               {t("Select meals in the Recipes tab to generate your grocery list.")}
             </Text>
           </Card>
-        )}
-      </ScrollView>
+        }
+        ListFooterComponent={
+          visibleItems.length > 0 ? (
+            <Button label={t("Done")} icon="check-circle" onPress={() => setShowClearModal(true)} style={styles.doneButton} />
+          ) : undefined
+        }
+      />
 
       <Sheet
         visible={showClearModal}
@@ -173,7 +175,10 @@ const styles = StyleSheet.create({
   block: { marginHorizontal: 20, marginTop: 16 },
   progressHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 10, gap: 8 },
 
-  list: { marginHorizontal: 20, marginTop: 14, borderRadius: 22, paddingHorizontal: 12, paddingVertical: 4 },
+  progressCard: { marginBottom: 14 },
+  itemCell: { marginHorizontal: 20, paddingHorizontal: 12 },
+  firstCell: { borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingTop: 4 },
+  lastCell: { borderBottomLeftRadius: 22, borderBottomRightRadius: 22, paddingBottom: 4 },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 10 },
   checkbox: { width: 26, height: 26, borderRadius: 9, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   itemInfo: { flex: 1 },
