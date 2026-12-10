@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   FlatList,
   Image,
@@ -13,6 +14,9 @@ import Feather from '@expo/vector-icons/Feather';
 import { Button, Card, heading, ProgressBar, ScreenTitle, Sheet, useThemeColors, PRESSED } from '@/components/ui';
 import { useMealPlan } from '@/contexts/meal-plan-context';
 import { useLanguage } from '@/contexts/language-context';
+
+// Ticked ingredient keys, kept across restarts and meal changes.
+const CHECKED_KEY = 'grocery_checked';
 
 interface GroceryItem {
   key: string;
@@ -29,12 +33,19 @@ export default function GroceriesScreen() {
   const [dismissed, setDismissed] = useState(false);
   const [showClearModal, setShowClearModal] = useState(false);
 
-  // New meal selection -> fresh list (React's "adjust state on prop change" pattern, no effect needed).
+  useEffect(() => {
+    AsyncStorage.getItem(CHECKED_KEY).then((raw) => {
+      // Merged with ticks made before the read finished.
+      if (raw) setCheckedKeys((prev) => new Set([...(JSON.parse(raw) as string[]), ...prev]));
+    });
+  }, []);
+
+  // New meal selection -> the list shows again (React's "adjust state on prop change" pattern, no effect needed).
+  // Ticks stay: an ingredient still on the list stays ticked.
   const [listFor, setListFor] = useState(selectedMeals);
   if (listFor !== selectedMeals) {
     setListFor(selectedMeals);
     setDismissed(false);
-    setCheckedKeys(new Set());
   }
 
   // One row per ingredient, merged across meals (same name, ignoring case and spaces).
@@ -51,13 +62,18 @@ export default function GroceriesScreen() {
     return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
   }, [selectedMeals]);
 
-  const toggle = (key: string) =>
-    setCheckedKeys((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+  const saveChecked = (next: Set<string>) => {
+    setCheckedKeys(next);
+    // Only ingredients still on the list, so the stored list does not grow forever.
+    AsyncStorage.setItem(CHECKED_KEY, JSON.stringify(items.map((i) => i.key).filter((k) => next.has(k))));
+  };
+
+  const toggle = (key: string) => {
+    const next = new Set(checkedKeys);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    saveChecked(next);
+  };
 
   const visibleItems = dismissed ? [] : items;
   const checkedCount = visibleItems.filter((i) => checkedKeys.has(i.key)).length;
@@ -159,6 +175,7 @@ export default function GroceriesScreen() {
           label={t("Clear")}
           onPress={() => {
             setDismissed(true);
+            saveChecked(new Set());
             setShowClearModal(false);
           }}
           style={styles.flex}
