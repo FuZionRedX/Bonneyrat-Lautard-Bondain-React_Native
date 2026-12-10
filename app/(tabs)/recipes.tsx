@@ -16,7 +16,6 @@ import Feather from '@expo/vector-icons/Feather';
 import {
   Button,
   Card,
-  CapsLabel,
   categoryColors,
   ErrorRetry,
   heading,
@@ -229,7 +228,7 @@ export default function RecipesScreen() {
           <View style={[styles.combo, { backgroundColor: colors.primaryLight, borderColor: colors.border }]}>
             <View style={styles.comboHead}>
               <Feather name="zap" size={16} color={colors.primaryText} />
-              <CapsLabel color={colors.primaryText}>{t("Suggested Combo")}</CapsLabel>
+              <Text style={[heading(16, 'bold'), { color: colors.primaryText }]}>{t("Suggested Combo")}</Text>
             </View>
             <Text style={[styles.comboSub, { color: colors.tertiaryText }]}>
               {t("Best match for your {n} kcal target", { n: dailyCalories ?? "" })} · {t("Total")} {suggestedComboCalories} kcal
@@ -352,7 +351,7 @@ export default function RecipesScreen() {
     <>
       {showRecipes && (
           <View style={[styles.finalPlan, { backgroundColor: colors.tipBackground }]}>
-            <CapsLabel color={colors.tipLabel}>{t("Final Daily Meal Plan")}</CapsLabel>
+            <Text style={[heading(16, 'bold'), { color: colors.tipLabel }]}>{t("Final Daily Meal Plan")}</Text>
             {selectedMeals.map((meal) => {
               const cat = categoryColors(colors, meal.category);
               return (

@@ -6,7 +6,6 @@ import Feather from '@expo/vector-icons/Feather';
 
 import {
   Card,
-  CapsLabel,
   CategoryChip,
   heading,
   MealThumb,
@@ -113,7 +112,7 @@ export default function HomeScreen() {
             color={planned > dailyTarget ? colors.danger : undefined}
           />
           <View style={styles.flex}>
-            <CapsLabel>{t("Today's plan")}</CapsLabel>
+            <Text style={[styles.cardLabel, { color: colors.secondaryText }]}>{t("Today's plan")}</Text>
             <Text style={[heading(22), { color: colors.text, marginTop: 2 }]}>
               {planned.toLocaleString(locale)}{' '}
               <Text style={[heading(14, 'bold'), { color: colors.secondaryText }]}>
@@ -140,7 +139,7 @@ export default function HomeScreen() {
           <Feather name="feather" size={19} color={colors.tipLabel} />
         </View>
         <View style={styles.flex}>
-          <CapsLabel color={colors.tipLabel}>{t('Tip of the day')}</CapsLabel>
+          <Text style={[styles.cardLabel, { color: colors.tipLabel }]}>{t('Tip of the day')}</Text>
           <Text style={[styles.tipText, { color: colors.tipText }]}>{tip}</Text>
         </View>
       </View>
@@ -190,9 +189,9 @@ export default function HomeScreen() {
               <View style={styles.articleTop}>
                 <MealThumb meal={ARTICLE_IMAGES[i % ARTICLE_IMAGES.length]} size={72} radius={16} />
                 <View style={styles.flex}>
-                  <CapsLabel color={colors.primaryText}>
+                  <Text style={[styles.cardLabel, { color: colors.primaryText }]}>
                     {article.tag} · {t('{n} min read', { n: article.minutes })}
-                  </CapsLabel>
+                  </Text>
                   <Text style={[heading(15, 'bold'), { color: colors.text, marginTop: 2 }]}>{article.title}</Text>
                 </View>
               </View>
@@ -226,6 +225,7 @@ const styles = StyleSheet.create({
   todayCard: { flexDirection: 'row', alignItems: 'center', gap: 16, borderRadius: 26 },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 6 },
   link: { fontSize: 13, fontWeight: '700', marginTop: 6 },
+  cardLabel: { fontSize: 13, fontWeight: '600' },
 
   tipCard: { marginHorizontal: 20, marginTop: 14, borderRadius: 24, padding: 16, flexDirection: 'row', gap: 14 },
   tipIcon: {

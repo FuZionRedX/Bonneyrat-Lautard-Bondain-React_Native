@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 
-import { BackHeader, Card, CapsLabel, categoryColors, ErrorRetry, heading, MealThumb, Pill, ProgressBar, useThemeColors } from '@/components/ui';
+import { BackHeader, Card, categoryColors, ErrorRetry, heading, MealThumb, Pill, ProgressBar, useThemeColors } from '@/components/ui';
 import { getMealHistory, MealHistoryEntry } from '@/lib/api';
 import { DEFAULT_DAILY_KCAL, getNutrition } from '@/lib/nutrition';
 import { CATEGORY_LABELS, toLocalDateKey } from '@/constants/meals';
@@ -126,7 +126,7 @@ export default function MealHistoryScreen() {
       stickySectionHeadersEnabled={false}
       sections={sections}
       keyExtractor={(entry) => entry.saved_at}
-      renderSectionHeader={({ section }) => <CapsLabel style={styles.sectionTitle}>{section.title}</CapsLabel>}
+      renderSectionHeader={({ section }) => <Text style={[heading(20), styles.sectionTitle, { color: colors.text }]} accessibilityRole="header">{section.title}</Text>}
       renderItem={({ item, section }) => renderDayCard(item, section.isFuture)}
       ListHeaderComponent={
         <>
