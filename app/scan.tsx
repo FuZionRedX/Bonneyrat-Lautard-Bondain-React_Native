@@ -136,6 +136,39 @@ export default function ScanScreen() {
           </View>
         </Card>
 
+        {/* The actions first, the details below. */}
+        <Card style={styles.block}>
+          {product.kcalPer100g === null ? (
+            <Text style={[styles.muted, { color: colors.secondaryText }]}>{t('No calorie data for this product.')}</Text>
+          ) : (
+            <>
+              <Text style={[styles.inputLabel, { color: colors.labelText }]}>{t('Portion (g)')}</Text>
+              <TextInput
+                style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.inputBackground }]}
+                value={grams}
+                onChangeText={(text) => setGrams(text.replace(/[^0-9]/g, ''))}
+                keyboardType="number-pad"
+                maxLength={4}
+                accessibilityLabel={t('Portion (g)')}
+              />
+              <CategoryPicker value={category} onChange={setCategory} />
+              <Button
+                label={t('Add to plan ({n} kcal)', { n: portionKcal ?? 0 })}
+                icon="plus"
+                disabled={portionKcal === null}
+                onPress={() => {
+                  if (portionKcal === null) return;
+                  addCustomFood(`${name} (${g} g)`, category, portionKcal);
+                  router.back();
+                }}
+                style={styles.spaced}
+              />
+            </>
+          )}
+        </Card>
+
+        <Button label={t('Scan again')} icon="camera" variant="secondary" onPress={scanAgain} style={styles.block} />
+
         <Card style={styles.block}>
           <CapsLabel>{t('Per 100 g')}</CapsLabel>
           {rows.map(([label, value, unit]) =>
@@ -214,37 +247,6 @@ export default function ScanScreen() {
           )}
         </Card>
 
-        <Card style={styles.block}>
-          {product.kcalPer100g === null ? (
-            <Text style={[styles.muted, { color: colors.secondaryText }]}>{t('No calorie data for this product.')}</Text>
-          ) : (
-            <>
-              <Text style={[styles.inputLabel, { color: colors.labelText }]}>{t('Portion (g)')}</Text>
-              <TextInput
-                style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.inputBackground }]}
-                value={grams}
-                onChangeText={(text) => setGrams(text.replace(/[^0-9]/g, ''))}
-                keyboardType="number-pad"
-                maxLength={4}
-                accessibilityLabel={t('Portion (g)')}
-              />
-              <CategoryPicker value={category} onChange={setCategory} />
-              <Button
-                label={t('Add to plan ({n} kcal)', { n: portionKcal ?? 0 })}
-                icon="plus"
-                disabled={portionKcal === null}
-                onPress={() => {
-                  if (portionKcal === null) return;
-                  addCustomFood(`${name} (${g} g)`, category, portionKcal);
-                  router.back();
-                }}
-                style={styles.spaced}
-              />
-            </>
-          )}
-        </Card>
-
-        <Button label={t('Scan again')} icon="camera" variant="secondary" onPress={scanAgain} style={styles.block} />
         <Text style={[styles.source, { color: colors.secondaryText }]}>{t('Data from Open Food Facts')}</Text>
       </>
     );
