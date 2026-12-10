@@ -2,26 +2,26 @@ import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
   KeyboardAvoidingView,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from "react-native";
 
 import Feather from "@expo/vector-icons/Feather";
 
-import { Button, heading, softShadow, type IconName } from "@/components/ui/kit";
+import { Button, heading, softShadow, type IconName, useThemeColors, PRESSED } from "@/components/ui";
 import { saveProfile } from "@/lib/api";
 import { Colors } from "@/constants/theme";
 import {
+  EMAIL_PATTERN,
   ProfileData,
   maskPassword,
   useProfile,
 } from "@/contexts/profile-context";
 import { useLanguage } from "@/contexts/language-context";
-import { useColorScheme } from "@/hooks/use-color-scheme";
 
 const GENDERS = ["Male", "Female", "Other"];
 const GOALS = ["Lose Weight", "Gain Muscle", "Stay Fit", "Eat Healthier"];
@@ -96,12 +96,12 @@ function InputField({
 export default function ProfileSetupScreen() {
   const router = useRouter();
   const { profile, hasProcessedInput, updateProfile } = useProfile();
-  const colorScheme = useColorScheme() ?? "light";
-  const colors = Colors[colorScheme];
+  const colors = useThemeColors();
   const { language, t } = useLanguage();
   const [step, setStep] = useState(1);
   const [form, setForm] = useState<ProfileData>(profile);
   const [statusMessage, setStatusMessage] = useState("");
+  const [saving, setSaving] = useState(false);
   const [ageError, setAgeError] = useState("");
   const [heightError, setHeightError] = useState("");
   const [weightError, setWeightError] = useState("");
@@ -111,7 +111,7 @@ export default function ProfileSetupScreen() {
     setForm((prev) => ({ ...prev, [key]: value }));
 
   const next = async () => {
-    if (step === 1 && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()) || !form.password)) {
+    if (step === 1 && (!EMAIL_PATTERN.test(form.email.trim()) || !form.password)) {
       setStatusMessage(t("Enter a valid email and a password."));
       return;
     }
@@ -150,6 +150,7 @@ export default function ProfileSetupScreen() {
     }
 
     const savedForm = { ...form, email: form.email.trim(), language };
+    setSaving(true);
     try {
       const result = await saveProfile(savedForm);
       if (!result.success) {
@@ -165,6 +166,8 @@ export default function ProfileSetupScreen() {
       router.replace("/(tabs)/profile");
     } catch {
       setStatusMessage(t("Failed to save profile. Check your connection."));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -182,19 +185,19 @@ export default function ProfileSetupScreen() {
     >
       <ScrollView
         style={[styles.flex, { backgroundColor: colors.screenBackground }]}
-        contentContainerStyle={{ paddingBottom: 120 }} // scroll room above the keyboard
+        contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <TouchableOpacity
+          <Pressable
             accessibilityRole="button"
             accessibilityLabel={t("Go back")}
             onPress={back}
-            style={[styles.iconButton, { backgroundColor: colors.cardBackground }, softShadow(colors)]}
+            style={({ pressed }) => [styles.iconButton, { backgroundColor: colors.cardBackground }, softShadow(colors), pressed && PRESSED]}
           >
             <Feather name="chevron-left" size={22} color={colors.text} />
-          </TouchableOpacity>
+          </Pressable>
           <StepIndicator current={step} total={3} colors={colors} />
           <Text style={[styles.headerStep, { color: colors.secondaryText }]}>{t("Step {step} of 3", { step })}</Text>
         </View>
@@ -270,15 +273,15 @@ export default function ProfileSetupScreen() {
                 {GENDERS.map((g) => {
                   const selected = form.gender === g;
                   return (
-                    <TouchableOpacity
+                    <Pressable
                       accessibilityRole="radio"
                       accessibilityState={{ checked: selected }}
                       key={g}
-                      style={[styles.segmentItem, selected && [{ backgroundColor: colors.cardBackground }, softShadow(colors)]]}
+                      style={({ pressed }) => [styles.segmentItem, selected && [{ backgroundColor: colors.cardBackground }, softShadow(colors)], pressed && PRESSED]}
                       onPress={() => set("gender")(g)}
                     >
                       <Text style={[styles.segmentText, { color: selected ? colors.text : colors.secondaryText }]}>{t(g)}</Text>
-                    </TouchableOpacity>
+                    </Pressable>
                   );
                 })}
               </View>
@@ -337,18 +340,14 @@ export default function ProfileSetupScreen() {
                     { bg: colors.lunchBg, fg: colors.lunchText },
                   ][i];
                   return (
-                    <TouchableOpacity
+                    <Pressable
                       accessibilityRole="radio"
                       accessibilityState={{ checked: selected }}
                       accessibilityLabel={t(g)}
                       key={g}
-                      activeOpacity={0.8}
-                      style={[
-                        styles.goalCard,
-                        selected
+                      style={({ pressed }) => [styles.goalCard, selected
                           ? { backgroundColor: colors.selectedBackground, borderColor: colors.primary }
-                          : [{ backgroundColor: colors.cardBackground, borderColor: "transparent" }, softShadow(colors)],
-                      ]}
+                          : [{ backgroundColor: colors.cardBackground, borderColor: "transparent" }, softShadow(colors)], pressed && PRESSED]}
                       onPress={() => set("goal")(g)}
                     >
                       <View style={[styles.goalIcon, { backgroundColor: tone.bg }]}>
@@ -360,7 +359,7 @@ export default function ProfileSetupScreen() {
                           <Feather name="check" size={14} color={colors.onPrimary} />
                         </View>
                       ) : null}
-                    </TouchableOpacity>
+                    </Pressable>
                   );
                 })}
               </View>
@@ -382,6 +381,7 @@ export default function ProfileSetupScreen() {
           icon={step < 3 ? "arrow-right" : "check"}
           iconRight={step < 3}
           onPress={next}
+          loading={saving}
           style={styles.flex}
         />
       </View>
@@ -390,6 +390,7 @@ export default function ProfileSetupScreen() {
 }
 
 const styles = StyleSheet.create({
+  scrollContent: { paddingBottom: 120 }, // scroll room above the keyboard
   flex: { flex: 1 },
 
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingTop: 56 },
