@@ -1,6 +1,6 @@
 import Feather from "@expo/vector-icons/Feather";
 
-import { BackHeader, Button, GroupCard, ListRow, softShadow } from "@/components/ui/kit";
+import { BackHeader, Button, GroupCard, ListRow, Sheet, softShadow, PRESSED } from "@/components/ui";
 import { changePassword, deleteAccount, saveProfile } from "@/lib/api";
 import { Language, LANGUAGES, translate } from "@/lib/translations";
 import { Colors, LAST_PROFILE_EMAIL_KEY, THEME_PREF_KEY } from "@/constants/theme";
@@ -12,14 +12,13 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Stack, useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
-  Alert,
   Appearance,
   KeyboardAvoidingView,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from "react-native";
 
@@ -38,17 +37,21 @@ export default function SettingsScreen() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [isSavingPassword, setIsSavingPassword] = useState(false);
+  // A message in a Sheet: Alert.alert does nothing on react-native-web.
+  const [notice, setNotice] = useState<{ title: string; message: string } | null>(null);
+  // 1 = first warning, 2 = final confirmation.
+  const [deleteStep, setDeleteStep] = useState<0 | 1 | 2>(0);
 
   const submitPasswordChange = async () => {
-    if (!currentPassword || !newPassword) {
-      Alert.alert(t("Change password"), t("Fill in both fields."));
+    if (!currentPassword || !newPassword.trim()) {
+      setNotice({ title: t("Change password"), message: t("Fill in both fields.") });
       return;
     }
     setIsSavingPassword(true);
     const ok = await changePassword(profile.email, currentPassword, newPassword);
     setIsSavingPassword(false);
     if (!ok) {
-      Alert.alert(t("Change password"), t("Current password is wrong, or the server is unreachable."));
+      setNotice({ title: t("Change password"), message: t("Current password is wrong, or the server is unreachable.") });
       return;
     }
     // Later requests authenticate with the new password.
@@ -56,7 +59,7 @@ export default function SettingsScreen() {
     setCurrentPassword("");
     setNewPassword("");
     setShowPasswordForm(false);
-    Alert.alert(t("Change password"), t("Your password has been changed."));
+    setNotice({ title: t("Change password"), message: t("Your password has been changed.") });
   };
 
   const applyThemePreference = async (nextPreference: ThemePreference) => {
@@ -77,10 +80,7 @@ export default function SettingsScreen() {
     try {
       if (!(await saveProfile(nextProfile)).success) throw new Error();
     } catch {
-      Alert.alert(
-        t("Sync failed"),
-        t("Theme changed locally, but we could not save dark mode to the server."),
-      );
+      setNotice({ title: t("Sync failed"), message: t("Theme changed locally, but we could not save dark mode to the server.") });
     }
   };
 
@@ -98,10 +98,7 @@ export default function SettingsScreen() {
       if (!(await saveProfile(nextProfile)).success) throw new Error();
     } catch {
       // translate() with the new language: t() still holds the previous one here.
-      Alert.alert(
-        translate(next, "Sync failed"),
-        translate(next, "Language changed locally, but we could not save it to the server."),
-      );
+      setNotice({ title: translate(next, "Sync failed"), message: translate(next, "Language changed locally, but we could not save it to the server.") });
     }
   };
 
@@ -114,62 +111,31 @@ export default function SettingsScreen() {
 
   const confirmDeleteAccount = () => {
     if (!profile.email) {
-      Alert.alert(
-        t("No account connected"),
-        t("Connect an account before deleting it."),
-      );
+      setNotice({ title: t("No account connected"), message: t("Connect an account before deleting it.") });
       return;
     }
 
-    Alert.alert(
-      t("Delete my account"),
-      t("This will permanently remove your account and profile data."),
-      [
-        { text: t("Cancel"), style: "cancel" },
-        {
-          text: t("Continue"),
-          style: "destructive",
-          onPress: () => {
-            Alert.alert(
-              t("Final confirmation"),
-              t("Are you absolutely sure? This action cannot be undone."),
-              [
-                { text: t("Cancel"), style: "cancel" },
-                {
-                  text: t("Delete account"),
-                  style: "destructive",
-                  onPress: async () => {
-                    setIsDeleting(true);
-                    const ok = await deleteAccount(
-                      profile.email,
-                      profile.password,
-                    );
-                    setIsDeleting(false);
+    setDeleteStep(1);
+  };
 
-                    if (!ok) {
-                      Alert.alert(
-                        t("Deletion failed"),
-                        t("Could not delete the account. Check your API endpoint delete_account.php."),
-                      );
-                      return;
-                    }
+  const deleteAccountNow = async () => {
+    setDeleteStep(0);
+    setIsDeleting(true);
+    const ok = await deleteAccount(profile.email, profile.password);
+    setIsDeleting(false);
 
-                    await AsyncStorage.removeItem(LAST_PROFILE_EMAIL_KEY);
-                    setSelectedByCategory({});
-                    logout();
-                    Alert.alert(
-                      t("Account deleted"),
-                      t("Your account has been removed."),
-                    );
-                    router.replace("/(tabs)/profile");
-                  },
-                },
-              ],
-            );
-          },
-        },
-      ],
-    );
+    if (!ok) {
+      setNotice({
+        title: t("Deletion failed"),
+        message: t("Could not delete the account. Check your API endpoint delete_account.php."),
+      });
+      return;
+    }
+
+    await AsyncStorage.removeItem(LAST_PROFILE_EMAIL_KEY);
+    setSelectedByCategory({});
+    logout();
+    router.replace("/(tabs)/profile");
   };
 
   const choice = (selected: boolean) => [
@@ -195,18 +161,18 @@ export default function SettingsScreen() {
             {(["light", "dark"] as const).map((mode) => {
               const selected = themePreference === mode;
               return (
-                <TouchableOpacity
+                <Pressable
                   key={mode}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: selected }}
-                  style={choice(selected)}
+                  style={({ pressed }) => [choice(selected), pressed && PRESSED]}
                   onPress={() => applyThemePreference(mode)}
                 >
                   <Feather name={mode === "light" ? "sun" : "moon"} size={17} color={selected ? colors.primaryText : colors.secondaryText} />
                   <Text style={[styles.choiceText, { color: selected ? colors.text : colors.secondaryText }]}>
                     {mode === "light" ? t("White mode") : t("Dark mode")}
                   </Text>
-                </TouchableOpacity>
+                </Pressable>
               );
             })}
           </View>
@@ -217,15 +183,15 @@ export default function SettingsScreen() {
             {LANGUAGES.map((option) => {
               const selected = language === option.code;
               return (
-                <TouchableOpacity
+                <Pressable
                   accessibilityRole="radio"
                   accessibilityState={{ checked: selected }}
                   key={option.code}
-                  style={[choice(selected), styles.languageChoice]}
+                  style={({ pressed }) => [choice(selected), styles.languageChoice, pressed && PRESSED]}
                   onPress={() => applyLanguage(option.code)}
                 >
                   <Text style={[styles.choiceText, { color: selected ? colors.text : colors.secondaryText }]}>{option.label}</Text>
-                </TouchableOpacity>
+                </Pressable>
               );
             })}
           </View>
@@ -301,6 +267,30 @@ export default function SettingsScreen() {
         </GroupCard>
       </ScrollView>
       </KeyboardAvoidingView>
+
+      <Sheet visible={notice !== null} onClose={() => setNotice(null)} icon="info" tone="info" title={notice?.title ?? ""} message={notice?.message}>
+        <Button label={t("OK")} onPress={() => setNotice(null)} style={styles.container} />
+      </Sheet>
+
+      <Sheet
+        visible={deleteStep !== 0}
+        onClose={() => setDeleteStep(0)}
+        icon="trash-2"
+        tone="danger"
+        title={deleteStep === 2 ? t("Final confirmation") : t("Delete my account")}
+        message={
+          deleteStep === 2
+            ? t("Are you absolutely sure? This action cannot be undone.")
+            : t("This will permanently remove your account and profile data.")
+        }
+      >
+        <Button label={t("Cancel")} variant="secondary" onPress={() => setDeleteStep(0)} style={styles.container} />
+        {deleteStep === 2 ? (
+          <Button label={t("Delete account")} variant="danger" onPress={deleteAccountNow} style={styles.container} />
+        ) : (
+          <Button label={t("Continue")} variant="danger" onPress={() => setDeleteStep(2)} style={styles.container} />
+        )}
+      </Sheet>
     </>
   );
 }
