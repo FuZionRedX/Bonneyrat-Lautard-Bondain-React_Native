@@ -2,11 +2,11 @@ import { useIsFocused, useRouter } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Image,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from "react-native";
 
@@ -17,6 +17,7 @@ import {
   Card,
   CapsLabel,
   CategoryPicker,
+  ErrorRetry,
   categoryColors,
   heading,
   MealThumb,
@@ -25,28 +26,27 @@ import {
   SectionHeader,
   Sheet,
   softShadow,
-} from "@/components/ui/kit";
+  useThemeColors,
+  PRESSED,
+} from "@/components/ui";
 import { CATEGORY_LABELS, CATEGORY_ORDER, toLocalDateKey } from "@/constants/meals";
-import { getNutrition } from "@/lib/nutrition";
-import { Colors } from "@/constants/theme";
+import { DEFAULT_DAILY_KCAL, getNutrition } from "@/lib/nutrition";
 import { MealCategory, useMealPlan } from "@/contexts/meal-plan-context";
 import { useProfile } from "@/contexts/profile-context";
 import { useLanguage } from "@/contexts/language-context";
-import { useColorScheme } from "@/hooks/use-color-scheme";
 
 export default function PlannerScreen() {
   const router = useRouter();
   const { profile } = useProfile();
-  const { selectedMeals, setSelectedByCategory, addCustomFood, planDate, setPlanDate, loadFailed, history } = useMealPlan();
-  const colorScheme = useColorScheme() ?? "light";
-  const colors = Colors[colorScheme];
+  const { selectedMeals, setSelectedByCategory, addCustomFood, planDate, setPlanDate, loadFailed, saveFailed, retry, history } = useMealPlan();
+  const colors = useThemeColors();
   const { locale, t } = useLanguage();
 
   const firstName = profile.fullName.trim().split(/\s+/)[0] || t("there");
   const nutrition = getNutrition(profile);
   const { bmi } = nutrition;
   const bmiDisplay = bmi === null ? "--" : bmi.toFixed(1);
-  const dailyTarget = nutrition.dailyTarget ?? 2000;
+  const dailyTarget = nutrition.dailyTarget ?? DEFAULT_DAILY_KCAL;
 
   // Today and the next 6 days, so the week can be planned day by day.
   const days = Array.from({ length: 7 }, (_, i) => {
@@ -120,8 +120,11 @@ export default function PlannerScreen() {
     setFoodKcal("");
   }
 
+  // Food waiting for the "Remove?" confirmation; null when none is asked.
+  const [foodToRemove, setFoodToRemove] = useState<number | null>(null);
   function removeFood(id: number) {
     setSelectedByCategory((prev) => ({ ...prev, custom: prev.custom?.filter((m) => m.id !== id) }));
+    setFoodToRemove(null);
   }
 
   return (
@@ -152,13 +155,10 @@ export default function PlannerScreen() {
             const selected = d.key === planDay.key;
             const fg = selected ? colors.onPrimary : colors.text;
             return (
-              <TouchableOpacity
+              <Pressable
                 key={d.key}
                 onPress={() => setPlanDate(d.key)}
-                style={[
-                  styles.dayChip,
-                  selected ? { backgroundColor: colors.primary } : [{ backgroundColor: colors.cardBackground }, softShadow(colors)],
-                ]}
+                style={({ pressed }) => [styles.dayChip, selected ? { backgroundColor: colors.primary } : [{ backgroundColor: colors.cardBackground }, softShadow(colors)], pressed && PRESSED]}
                 accessibilityRole="button"
                 accessibilityLabel={t("Plan {date}", { date: d.long })}
                 accessibilityState={{ selected }}
@@ -171,19 +171,19 @@ export default function PlannerScreen() {
                     plannedDays.has(d.key) && { backgroundColor: selected ? colors.onPrimary : colors.primary },
                   ]}
                 />
-              </TouchableOpacity>
+              </Pressable>
             );
           })}
         </ScrollView>
       ) : null}
 
-      {loadFailed ? (
-        <View style={[styles.syncWarning, { backgroundColor: colors.dangerLight }]}>
-          <Feather name="wifi-off" size={16} color={colors.dangerText} />
-          <Text style={[styles.syncWarningText, { color: colors.dangerText }]}>
-            {t("Could not reach the server. Changes to this day are not saved.")}
-          </Text>
-        </View>
+      {loadFailed || saveFailed ? (
+        <ErrorRetry
+          message={loadFailed
+            ? t("Could not reach the server. Changes to this day are not saved.")
+            : t("Could not save this day. Check that XAMPP is running.")}
+          onRetry={retry}
+        />
       ) : null}
 
       <Card style={styles.targetCard}>
@@ -224,15 +224,15 @@ export default function PlannerScreen() {
         title={t("Meals")}
         right={
           hasMealPlan ? (
-            <TouchableOpacity
+            <Pressable
               accessibilityRole="button"
               onPress={() => setShowClearConfirm(true)}
               hitSlop={10}
-              style={styles.clearDay}
+              style={({ pressed }) => [styles.clearDay, pressed && PRESSED]}
             >
               <Feather name="trash-2" size={15} color={colors.dangerText} />
               <Text style={[styles.clearDayText, { color: colors.dangerText }]}>{t("Clear day")}</Text>
-            </TouchableOpacity>
+            </Pressable>
           ) : undefined
         }
       />
@@ -261,14 +261,14 @@ export default function PlannerScreen() {
                       </View>
                       <Text style={[styles.mealKcal, { color: colors.tertiaryText }]}>{meal.totalCalories} kcal</Text>
                       {meal.id < 0 ? (
-                        <TouchableOpacity
-                          onPress={() => removeFood(meal.id)}
+                        <Pressable style={({ pressed }) => pressed && PRESSED}
+                          onPress={() => setFoodToRemove(meal.id)}
                           hitSlop={12}
                           accessibilityRole="button"
                           accessibilityLabel={t("Remove {name}", { name: meal.name })}
                         >
                           <Feather name="x" size={18} color={colors.secondaryText} />
-                        </TouchableOpacity>
+                        </Pressable>
                       ) : null}
                     </View>
                   ))
@@ -296,33 +296,33 @@ export default function PlannerScreen() {
           </Card>
         )}
 
-        <TouchableOpacity
+        <Pressable
           onPress={() => setShowAddFood(true)}
           accessibilityRole="button"
-          style={[styles.historyLink, { borderColor: colors.border }]}
+          style={({ pressed }) => [styles.historyLink, { borderColor: colors.border }, pressed && PRESSED]}
         >
           <Feather name="plus" size={19} color={colors.primaryText} />
           <Text style={[styles.historyText, { color: colors.primaryText }]}>{t("Add your own food")}</Text>
-        </TouchableOpacity>
+        </Pressable>
 
-        <TouchableOpacity
+        <Pressable
           onPress={() => router.push("/scan")}
           accessibilityRole="button"
-          style={[styles.historyLink, { borderColor: colors.border }]}
+          style={({ pressed }) => [styles.historyLink, { borderColor: colors.border }, pressed && PRESSED]}
         >
           <Feather name="camera" size={19} color={colors.primaryText} />
           <Text style={[styles.historyText, { color: colors.primaryText }]}>{t("Scan a barcode")}</Text>
-        </TouchableOpacity>
+        </Pressable>
 
         {profile.email ? (
-          <TouchableOpacity
+          <Pressable
             onPress={() => router.push("/meal-history")}
             accessibilityRole="button"
-            style={[styles.historyLink, { borderColor: colors.border }]}
+            style={({ pressed }) => [styles.historyLink, { borderColor: colors.border }, pressed && PRESSED]}
           >
             <Feather name="clock" size={19} color={colors.primaryText} />
             <Text style={[styles.historyText, { color: colors.primaryText }]}>{t("View Meal History")}</Text>
-          </TouchableOpacity>
+          </Pressable>
         ) : null}
       </View>
     </ScrollView>
@@ -365,6 +365,17 @@ export default function PlannerScreen() {
         }}
         style={styles.flex}
       />
+    </Sheet>
+
+    <Sheet
+      visible={foodToRemove !== null}
+      onClose={() => setFoodToRemove(null)}
+      icon="trash-2"
+      tone="danger"
+      title={t("Remove this food from the plan?")}
+    >
+      <Button label={t("Cancel")} variant="secondary" onPress={() => setFoodToRemove(null)} style={styles.flex} />
+      <Button label={t("Remove")} variant="danger" onPress={() => foodToRemove !== null && removeFood(foodToRemove)} style={styles.flex} />
     </Sheet>
 
     <Sheet
@@ -422,16 +433,6 @@ const styles = StyleSheet.create({
   dayChipWeekday: { fontSize: 11, fontWeight: "600" },
   dayDot: { width: 5, height: 5, borderRadius: 3, marginTop: 2 },
 
-  syncWarning: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginHorizontal: 20,
-    marginTop: 10,
-    padding: 12,
-    borderRadius: 14,
-  },
-  syncWarningText: { flex: 1, fontSize: 13, fontWeight: "600" },
 
   targetCard: { marginHorizontal: 20, marginTop: 12, borderRadius: 26, padding: 18, flexDirection: "row", alignItems: "center", gap: 18 },
   targetInfo: { flex: 1, gap: 10 },
