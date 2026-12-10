@@ -97,6 +97,8 @@ export default function GroceriesScreen() {
                   <Text style={[heading(16, 'bold'), { color: colors.primaryText }]}>{Math.round(progress * 100)}%</Text>
                 </View>
                 <ProgressBar progress={progress} />
+                {/* At the top, not after the list: no scrolling to the end to finish. */}
+                <Button label={t("Done")} icon="check-circle" variant="secondary" onPress={() => setShowClearModal(true)} style={styles.doneButton} />
               </Card>
             ) : null}
           </>
@@ -150,11 +152,6 @@ export default function GroceriesScreen() {
             </Text>
           </Card>
         }
-        ListFooterComponent={
-          visibleItems.length > 0 ? (
-            <Button label={t("Done")} icon="check-circle" onPress={() => setShowClearModal(true)} style={styles.doneButton} />
-          ) : undefined
-        }
       />
 
       <Sheet
@@ -196,7 +193,7 @@ const styles = StyleSheet.create({
   itemName: { fontSize: 15, fontWeight: '600', textTransform: 'capitalize' },
   itemQty: { fontSize: 12, marginTop: 2 },
 
-  doneButton: { marginHorizontal: 20, marginTop: 14 },
+  doneButton: { marginTop: 14 },
 
   empty: { alignItems: 'center', gap: 10, padding: 20 },
   emptyImage: { width: 110, height: 110, borderRadius: 55 },
