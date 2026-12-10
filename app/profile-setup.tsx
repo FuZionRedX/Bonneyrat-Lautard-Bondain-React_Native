@@ -102,6 +102,8 @@ export default function ProfileSetupScreen() {
   const [form, setForm] = useState<ProfileData>(profile);
   const [statusMessage, setStatusMessage] = useState("");
   const [saving, setSaving] = useState(false);
+  // Explicit consent for health data, asked once at sign-up (GDPR art. 9).
+  const [consent, setConsent] = useState(false);
   const [ageError, setAgeError] = useState("");
   const [heightError, setHeightError] = useState("");
   const [weightError, setWeightError] = useState("");
@@ -113,6 +115,10 @@ export default function ProfileSetupScreen() {
   const next = async () => {
     if (step === 1 && !hasProcessedInput && (!EMAIL_PATTERN.test(form.email.trim()) || !form.password)) {
       setStatusMessage(t("Enter a valid email and a password."));
+      return;
+    }
+    if (step === 1 && !hasProcessedInput && !consent) {
+      setStatusMessage(t("Please accept the processing of your health data to create an account."));
       return;
     }
 
@@ -152,7 +158,7 @@ export default function ProfileSetupScreen() {
     const savedForm = { ...form, email: form.email.trim(), language };
     setSaving(true);
     try {
-      const result = await saveProfile(savedForm);
+      const result = await saveProfile(savedForm, consent);
       if (!result.success) {
         setStatusMessage(
           result.error === "email_taken"
@@ -244,6 +250,37 @@ export default function ProfileSetupScreen() {
                 icon="user"
                 colors={colors}
               />
+
+              {!hasProcessedInput && (
+                <View style={styles.consentRow}>
+                  <Pressable
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: consent }}
+                    onPress={() => setConsent((c) => !c)}
+                    style={({ pressed }) => [styles.consentTap, pressed && PRESSED]}
+                  >
+                    <View
+                      style={[
+                        styles.consentBox,
+                        consent ? { backgroundColor: colors.primary, borderColor: colors.primary } : { borderColor: colors.border },
+                      ]}
+                    >
+                      {consent ? <Feather name="check" size={14} color={colors.onPrimary} /> : null}
+                    </View>
+                    <Text style={[styles.consentText, { color: colors.text }]}>
+                      {t("I agree that VitalSync uses my age, height and weight to calculate my targets.")}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="link"
+                    onPress={() => router.push({ pathname: "/legal", params: { title: "Personal data protection policy" } })}
+                    hitSlop={8}
+                    style={({ pressed }) => pressed && PRESSED}
+                  >
+                    <Text style={[styles.consentLink, { color: colors.primaryText }]}>{t("Read the privacy policy")}</Text>
+                  </Pressable>
+                </View>
+              )}
 
               <View style={[styles.previewCard, { backgroundColor: colors.primaryLight }]}>
                 <View style={styles.previewHead}>
@@ -394,6 +431,11 @@ export default function ProfileSetupScreen() {
 }
 
 const styles = StyleSheet.create({
+  consentRow: { marginBottom: 16, gap: 6 },
+  consentTap: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
+  consentBox: { width: 22, height: 22, borderRadius: 7, borderWidth: 2, alignItems: "center", justifyContent: "center", marginTop: 1 },
+  consentText: { flex: 1, fontSize: 14, lineHeight: 20 },
+  consentLink: { marginLeft: 32, fontSize: 14, fontWeight: "600", textDecorationLine: "underline" },
   scrollContent: { paddingBottom: 120 }, // scroll room above the keyboard
   flex: { flex: 1 },
 

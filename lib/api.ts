@@ -53,13 +53,15 @@ function headers() {
 }
 
 // Sign-up (no session yet: returns a token) or update of the logged-in account.
+// consent: the sign-up checkbox for health data; the server refuses a new account without it.
 export async function saveProfile(
   profile: ProfileData,
+  consent = false,
 ): Promise<{ success: boolean; error?: string; token?: string | null }> {
   const res = await fetch(`${API_BASE}/save_profile.php`, {
     method: "POST",
     headers: headers(),
-    body: JSON.stringify(profile),
+    body: JSON.stringify({ ...profile, consent }),
   });
   // 409 carries { error: "email_taken" } for the form to show.
   if (!res.ok && res.status !== 409) throw new Error(`save_profile.php: HTTP ${res.status}`);
@@ -209,4 +211,33 @@ export async function deleteAccount(): Promise<boolean> {
 export async function changePassword(password: string, newPassword: string): Promise<boolean> {
   const data = await postJson<{ success: boolean }>("change_password.php", { password, new_password: newPassword });
   return !!data?.success;
+}
+
+// Everything stored about the user, as pretty JSON text (GDPR access and portability). null = could not load.
+export async function exportMyData(): Promise<string | null> {
+  try {
+    const res = await fetch(`${API_BASE}/export.php`, { method: "POST", headers: headers(), body: "{}" });
+    return res.ok ? await res.text() : null;
+  } catch {
+    return null;
+  }
+}
+
+// password: the current one. null = the server could not be reached.
+export async function changeEmail(
+  password: string,
+  newEmail: string,
+): Promise<"changed" | "wrong_password" | "email_taken" | "invalid_email" | null> {
+  try {
+    const res = await fetch(`${API_BASE}/change_email.php`, {
+      method: "POST",
+      headers: headers(),
+      body: JSON.stringify({ password, new_email: newEmail }),
+    });
+    const data = await res.json();
+    if (data.success) return "changed";
+    return ["wrong_password", "email_taken", "invalid_email"].includes(data.error) ? data.error : null;
+  } catch {
+    return null;
+  }
 }
