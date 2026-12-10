@@ -1,11 +1,11 @@
 import Feather from "@expo/vector-icons/Feather";
 
 import { BackHeader, Button, GroupCard, ListRow, Sheet, softShadow, PRESSED } from "@/components/ui";
-import { changePassword, deleteAccount, saveProfile } from "@/lib/api";
+import { changeEmail, changePassword, deleteAccount, exportMyData, saveProfile } from "@/lib/api";
 import { Language, LANGUAGES, translate } from "@/lib/translations";
 import { Colors, LAST_PROFILE_EMAIL_KEY, THEME_PREF_KEY, Radius } from "@/constants/theme";
 import { useMealPlan } from "@/contexts/meal-plan-context";
-import { useProfile } from "@/contexts/profile-context";
+import { EMAIL_PATTERN, useProfile } from "@/contexts/profile-context";
 import { useLanguage } from "@/contexts/language-context";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -13,6 +13,8 @@ import { Stack, useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
   Appearance,
+  Platform,
+  Share,
   KeyboardAvoidingView,
   Pressable,
   ScrollView,
@@ -37,6 +39,11 @@ export default function SettingsScreen() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [isSavingPassword, setIsSavingPassword] = useState(false);
+  const [showEmailForm, setShowEmailForm] = useState(false);
+  const [emailPassword, setEmailPassword] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [isSavingEmail, setIsSavingEmail] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   // A message in a Sheet: Alert.alert does nothing on react-native-web.
   const [notice, setNotice] = useState<{ title: string; message: string } | null>(null);
   // 1 = first warning, 2 = final confirmation.
@@ -58,6 +65,56 @@ export default function SettingsScreen() {
     setNewPassword("");
     setShowPasswordForm(false);
     setNotice({ title: t("Change password"), message: t("Your password has been changed.") });
+  };
+
+  const submitEmailChange = async () => {
+    const email = newEmail.trim();
+    if (!emailPassword || !EMAIL_PATTERN.test(email)) {
+      setNotice({ title: t("Change email"), message: t("Enter your password and a valid new email.") });
+      return;
+    }
+    setIsSavingEmail(true);
+    const result = await changeEmail(emailPassword, email);
+    setIsSavingEmail(false);
+    if (result !== "changed") {
+      setNotice({
+        title: t("Change email"),
+        message:
+          result === "email_taken"
+            ? t("This email is already used by another account.")
+            : t("Current password is wrong, or the server is unreachable."),
+      });
+      return;
+    }
+    // The session stays valid: the server moved it to the new email.
+    updateProfile({ ...profile, email });
+    await AsyncStorage.setItem(LAST_PROFILE_EMAIL_KEY, email);
+    setEmailPassword("");
+    setNewEmail("");
+    setShowEmailForm(false);
+    setNotice({ title: t("Change email"), message: t("Your email has been changed.") });
+  };
+
+  // A copy of everything stored about the user (GDPR access and portability).
+  const downloadMyData = async () => {
+    setIsExporting(true);
+    const json = await exportMyData();
+    setIsExporting(false);
+    if (!json) {
+      setNotice({ title: t("Download my data"), message: t("Could not export your data. Check your connection and try again.") });
+      return;
+    }
+    if (Platform.OS === "web") {
+      const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "vitalsync-data.json";
+      link.click();
+      URL.revokeObjectURL(url);
+    } else {
+      // The share sheet lets the user save it to Files, mail it, etc.
+      await Share.share({ title: "vitalsync-data.json", message: json });
+    }
   };
 
   const applyThemePreference = async (nextPreference: ThemePreference) => {
@@ -204,6 +261,39 @@ export default function SettingsScreen() {
           />
           {profile.email ? (
             <ListRow
+              icon="mail"
+              label={t("Change email")}
+              onPress={() => setShowEmailForm((v) => !v)}
+              right={<Feather name={showEmailForm ? "chevron-up" : "chevron-down"} size={18} color={colors.secondaryText} />}
+            />
+          ) : null}
+          {showEmailForm ? (
+            <View style={styles.passwordForm}>
+              <TextInput
+                style={[styles.passwordInput, { borderColor: colors.border, color: colors.text, backgroundColor: colors.inputBackground }]}
+                placeholder={t("New email")}
+                placeholderTextColor={colors.placeholderText}
+                value={newEmail}
+                onChangeText={setNewEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                accessibilityLabel={t("New email")}
+              />
+              <TextInput
+                style={[styles.passwordInput, { borderColor: colors.border, color: colors.text, backgroundColor: colors.inputBackground }]}
+                placeholder={t("Current password")}
+                placeholderTextColor={colors.placeholderText}
+                value={emailPassword}
+                onChangeText={setEmailPassword}
+                secureTextEntry
+                autoCapitalize="none"
+                accessibilityLabel={t("Current password")}
+              />
+              <Button label={t("Save new email")} onPress={submitEmailChange} loading={isSavingEmail} />
+            </View>
+          ) : null}
+          {profile.email ? (
+            <ListRow
               icon="lock"
               label={t("Change password")}
               onPress={() => setShowPasswordForm((v) => !v)}
@@ -255,6 +345,13 @@ export default function SettingsScreen() {
         </GroupCard>
 
         <GroupCard title={t("Account")}>
+          {profile.email ? (
+            <ListRow
+              icon="download"
+              label={isExporting ? t("Preparing your data...") : t("Download my data")}
+              onPress={isExporting ? undefined : downloadMyData}
+            />
+          ) : null}
           <ListRow
             icon="trash-2"
             label={isDeleting ? t("Deleting account...") : t("Delete my account")}
