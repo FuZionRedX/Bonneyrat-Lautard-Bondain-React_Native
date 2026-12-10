@@ -1,10 +1,9 @@
 <?php
 require "auth.php";
 
-$data = json_decode(file_get_contents("php://input"), true);
-$email = trim($data["email"] ?? "");
+$email = require_user($conn);
 
-require_user($conn, $email, $data["password"] ?? "");
+// Its sessions, favourites and meal history go with it (ON DELETE CASCADE).
 
 $stmt = $conn->prepare("DELETE FROM users WHERE email = ?");
 $stmt->bind_param("s", $email);

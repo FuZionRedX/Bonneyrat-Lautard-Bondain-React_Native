@@ -1,4 +1,5 @@
 <?php
+// Sign-up (no session: email + password, returns a token) or profile update (with a session).
 require "auth.php";
 
 $data = json_decode(file_get_contents("php://input"), true);
@@ -15,14 +16,27 @@ $darkmode = !empty($data["darkMode"]) ? 1 : 0;
 // NULL = not chosen yet: the app keeps the device language.
 $language = in_array($data["language"] ?? null, ["en", "fr", "es", "de"], true) ? $data["language"] : null;
 
-if ($email === "" || $plainPassword === "") {
+// Logged in: update that account. Its email and password are not changed here.
+$sessionEmail = current_user($conn);
+$token = null;
+
+// A token that is no longer valid must not turn the update into a sign-up ("email taken").
+if ($sessionEmail === null && bearer_token() !== "") {
+    http_response_code(401);
+    die(json_encode(["success" => false, "error" => "unauthorized"]));
+}
+
+if ($sessionEmail === null && ($email === "" || $plainPassword === "")) {
     echo json_encode(["success" => false, "error" => "missing_fields"]);
     exit;
 }
 
-$existingHash = get_password_hash($conn, $email);
-
-if ($existingHash === null) {
+if ($sessionEmail === null) {
+    if (get_password_hash($conn, $email) !== null) {
+        http_response_code(409);
+        echo json_encode(["success" => false, "error" => "email_taken"]);
+        exit;
+    }
     // New account. A plain INSERT (no upsert) fails on the unique email key if another sign-up wins the race.
     $hashedPassword = password_hash($plainPassword, PASSWORD_DEFAULT);
     $stmt = $conn->prepare(
@@ -30,13 +44,10 @@ if ($existingHash === null) {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
     );
     $stmt->bind_param("sssissssis", $email, $hashedPassword, $fullName, $age, $gender, $height, $weight, $goal, $darkmode, $language);
+    $isNew = true;
 } else {
-    // Existing account: only its owner may update it.
-    if (!password_verify($plainPassword, $existingHash)) {
-        http_response_code(409);
-        echo json_encode(["success" => false, "error" => "email_taken"]);
-        exit;
-    }
+    $email = $sessionEmail;
+    $isNew = false;
     $stmt = $conn->prepare(
         "UPDATE users
          SET full_name = ?, age = ?, gender = ?, height = ?, weight = ?, goal = ?, dark_mode = ?, language = ?
@@ -46,4 +57,5 @@ if ($existingHash === null) {
 }
 
 $ok = $stmt->execute();
-echo json_encode(["success" => $ok]);
+if ($ok && $isNew) $token = create_session($conn, $email);
+echo json_encode(["success" => $ok, "token" => $token]);

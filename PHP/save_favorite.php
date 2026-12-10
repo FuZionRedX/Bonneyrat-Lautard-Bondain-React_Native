@@ -1,13 +1,12 @@
 <?php
 // Adds or removes one favourite recipe.
-//   POST {"email", "password", "recipe_id": 123, "favorite": true|false}
+//   POST {"recipe_id": 123, "favorite": true|false}
 require "auth.php";
 
 $data = json_decode(file_get_contents("php://input"), true);
-$email = trim($data["email"] ?? "");
+$email = require_user($conn);
 $recipeId = (int)($data["recipe_id"] ?? 0);
 
-require_user($conn, $email, $data["password"] ?? "");
 
 if ($recipeId <= 0) {
     echo json_encode(["success" => false, "error" => "invalid_fields"]);

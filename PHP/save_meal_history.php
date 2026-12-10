@@ -3,11 +3,10 @@ require "auth.php";
 
 $data = json_decode(file_get_contents("php://input"), true);
 
-$email    = trim($data["email"]    ?? "");
+$email    = require_user($conn);
 $mealIds  = $data["meal_ids"] ?? null;
 $savedAt  = trim($data["saved_at"] ?? "");
 
-require_user($conn, $email, $data["password"] ?? "");
 
 $validDate = $savedAt === ""
     || (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $savedAt, $d) && checkdate((int)$d[2], (int)$d[3], (int)$d[1]));

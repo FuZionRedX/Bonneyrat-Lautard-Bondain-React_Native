@@ -1,11 +1,7 @@
 <?php
 require "auth.php";
 
-// POST so the password travels in the body, not in the URL / server logs.
-$data = json_decode(file_get_contents("php://input"), true);
-$email = trim($data["email"] ?? "");
-
-require_user($conn, $email, $data["password"] ?? "");
+$email = require_user($conn);
 
 // Fetch entries from the last 7 days + any future planned entries
 $stmt = $conn->prepare(

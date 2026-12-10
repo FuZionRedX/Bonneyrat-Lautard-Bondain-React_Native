@@ -50,6 +50,19 @@ CREATE TABLE `meal_history` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `sessions`
+--
+-- One row per logged-in device. token_hash is the SHA-256 of the token the app keeps.
+
+CREATE TABLE `sessions` (
+  `token_hash` char(64) NOT NULL,
+  `user_email` varchar(255) NOT NULL,
+  `expires_at` datetime NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `users`
 --
 
@@ -93,6 +106,13 @@ ALTER TABLE `users`
   ADD UNIQUE KEY `email` (`email`);
 
 --
+-- Indexes for table `sessions`
+--
+ALTER TABLE `sessions`
+  ADD PRIMARY KEY (`token_hash`),
+  ADD KEY `fk_sessions_user` (`user_email`);
+
+--
 -- AUTO_INCREMENT for dumped tables
 --
 
@@ -123,6 +143,12 @@ ALTER TABLE `favorite_recipes`
 --
 ALTER TABLE `meal_history`
   ADD CONSTRAINT `fk_meal_history_user` FOREIGN KEY (`user_email`) REFERENCES `users` (`email`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `sessions`
+--
+ALTER TABLE `sessions`
+  ADD CONSTRAINT `fk_sessions_user` FOREIGN KEY (`user_email`) REFERENCES `users` (`email`) ON DELETE CASCADE;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

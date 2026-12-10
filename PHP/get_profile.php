@@ -1,13 +1,18 @@
 <?php
-require "config.php";
+// Login and session restore.
+//   POST {"email", "password"}          -> profile + "token" (a new session)
+//   POST {} with Authorization: Bearer   -> profile of that session (the app at launch), 401 if expired
+require "auth.php";
 
-// POST: login (email + password), verifies with password_verify
 $data = json_decode(file_get_contents("php://input"), true);
 
 $email = trim($data["email"] ?? "");
 $password = $data["password"] ?? "";
+$token = null;
 
-if ($email === "" || $password === "") {
+if ($email === "" && $password === "") {
+    $email = require_user($conn);
+} elseif ($email === "" || $password === "") {
     echo json_encode(["error" => "missing_fields"]);
     exit;
 }
@@ -27,9 +32,12 @@ if (!$row) {
     exit;
 }
 
-if (!password_verify($password, $row["password"] ?? "")) {
-    echo json_encode(["error" => "wrong_password"]);
-    exit;
+if ($password !== "") {
+    if (!password_verify($password, $row["password"] ?? "")) {
+        echo json_encode(["error" => "wrong_password"]);
+        exit;
+    }
+    $token = create_session($conn, $row["email"]);
 }
 
 echo json_encode([
@@ -41,5 +49,6 @@ echo json_encode([
     "weight" => (string)$row["weight"],
     "goal" => $row["goal"],
     "darkMode" => ((int)($row["dark_mode"] ?? 0)) === 1,
-    "language" => $row["language"]
+    "language" => $row["language"],
+    "token" => $token,
 ]);

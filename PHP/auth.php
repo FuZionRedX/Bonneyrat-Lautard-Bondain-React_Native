@@ -1,6 +1,10 @@
 <?php
 // Account checks shared by the endpoints that read or change a user's data.
+// The app logs in once with email + password and gets a session token back;
+// every later request sends "Authorization: Bearer <token>" instead of the password.
 require_once __DIR__ . "/config.php";
+
+const SESSION_DAYS = 30;
 
 // Returns the stored password hash for $email, or null when no such user exists.
 function get_password_hash(mysqli $conn, string $email): ?string {
@@ -11,11 +15,53 @@ function get_password_hash(mysqli $conn, string $email): ?string {
     return $row ? $row["password"] : null;
 }
 
-// Stops the request with 401 unless $email/$password match an existing account.
-function require_user(mysqli $conn, string $email, string $password): void {
-    $hash = $email === "" ? null : get_password_hash($conn, $email);
-    if ($hash === null || !password_verify($password, $hash)) {
+// Starts a session for $email and returns its token. Only a SHA-256 hash is stored,
+// so a copy of the database does not give anyone a working token.
+function create_session(mysqli $conn, string $email): string {
+    $token = bin2hex(random_bytes(32));
+    $hash = hash("sha256", $token);
+    $days = SESSION_DAYS;
+    $stmt = $conn->prepare("INSERT INTO sessions (token_hash, user_email, expires_at) VALUES (?, ?, NOW() + INTERVAL ? DAY)");
+    $stmt->bind_param("ssi", $hash, $email, $days);
+    $stmt->execute();
+    return $token;
+}
+
+// The token from the Authorization header, or "" when there is none.
+function bearer_token(): string {
+    $header = $_SERVER["HTTP_AUTHORIZATION"] ?? $_SERVER["REDIRECT_HTTP_AUTHORIZATION"] ?? "";
+    if ($header === "" && function_exists("getallheaders")) {
+        foreach (getallheaders() as $name => $value) {
+            if (strcasecmp($name, "Authorization") === 0) $header = $value;
+        }
+    }
+    return preg_match('/^Bearer\s+([0-9a-f]{64})$/i', trim($header), $m) ? strtolower($m[1]) : "";
+}
+
+// The email of the session in the request, or null when there is no valid session.
+// A valid session is extended, so a user who opens the app at least once a month stays logged in.
+function current_user(mysqli $conn): ?string {
+    $token = bearer_token();
+    if ($token === "") return null;
+    $hash = hash("sha256", $token);
+    $stmt = $conn->prepare("SELECT user_email FROM sessions WHERE token_hash = ? AND expires_at > NOW() LIMIT 1");
+    $stmt->bind_param("s", $hash);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+    if (!$row) return null;
+    $days = SESSION_DAYS;
+    $stmt = $conn->prepare("UPDATE sessions SET expires_at = NOW() + INTERVAL ? DAY WHERE token_hash = ?");
+    $stmt->bind_param("is", $days, $hash);
+    $stmt->execute();
+    return $row["user_email"];
+}
+
+// The email of the logged-in user; stops the request with 401 when the session is missing or expired.
+function require_user(mysqli $conn): string {
+    $email = current_user($conn);
+    if ($email === null) {
         http_response_code(401);
         die(json_encode(["success" => false, "error" => "unauthorized"]));
     }
+    return $email;
 }

@@ -1,14 +1,12 @@
 <?php
 // The user's favourite FatSecret recipes, newest first.
-//   POST {"email", "password"}                   -> [recipe id, ...]
-//   POST {"email", "password", "details": true}  -> [Meal without category, ...] (names, kcal, photos)
+//   POST {}                 -> [recipe id, ...]
+//   POST {"details": true}  -> [Meal without category, ...] (names, kcal, photos)
 //   with an optional "lang" ("fr", "es", "de") the names are machine-translated to it.
 require "auth.php";
 
 $data = json_decode(file_get_contents("php://input"), true);
-$email = trim($data["email"] ?? "");
-
-require_user($conn, $email, $data["password"] ?? "");
+$email = require_user($conn);
 
 $stmt = $conn->prepare(
     "SELECT recipe_id FROM favorite_recipes WHERE user_email = ? ORDER BY created_at DESC"
