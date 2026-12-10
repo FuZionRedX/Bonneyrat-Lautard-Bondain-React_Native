@@ -24,10 +24,7 @@ $db   = "health_app";
 $user = "root";
 $pass = ""; // default XAMPP password is empty
 
+// Since PHP 8.1 a failed connection throws: the handler above answers 500.
 $conn = new mysqli($host, $user, $pass, $db);
-if ($conn->connect_error) {
-    http_response_code(500);
-    die(json_encode(["error" => "Connection failed"]));
-}
 
 $conn->set_charset("utf8mb4");
