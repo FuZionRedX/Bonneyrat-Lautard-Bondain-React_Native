@@ -5,6 +5,8 @@
 require_once __DIR__ . "/config.php";
 
 const SESSION_DAYS = 30;
+// Meal plans older than this are deleted (the app shows the last 7 days); stated in the privacy policy.
+const HISTORY_DAYS = 90;
 
 // Returns the stored password hash for $email, or null when no such user exists.
 function get_password_hash(mysqli $conn, string $email): ?string {
@@ -18,6 +20,7 @@ function get_password_hash(mysqli $conn, string $email): ?string {
 // Starts a session for $email and returns its token. Only a SHA-256 hash is stored,
 // so a copy of the database does not give anyone a working token.
 function create_session(mysqli $conn, string $email): string {
+    purge_old_data($conn);
     $token = bin2hex(random_bytes(32));
     $hash = hash("sha256", $token);
     $days = SESSION_DAYS;
@@ -25,6 +28,16 @@ function create_session(mysqli $conn, string $email): string {
     $stmt->bind_param("ssi", $hash, $email, $days);
     $stmt->execute();
     return $token;
+}
+
+// Storage limitation (GDPR art. 5): drops expired sessions and old meal plans of every user.
+// Run at each login and sign-up, which is often enough for this app.
+function purge_old_data(mysqli $conn): void {
+    $conn->query("DELETE FROM sessions WHERE expires_at <= NOW()");
+    $days = HISTORY_DAYS;
+    $stmt = $conn->prepare("DELETE FROM meal_history WHERE saved_at < NOW() - INTERVAL ? DAY");
+    $stmt->bind_param("i", $days);
+    $stmt->execute();
 }
 
 // The token from the Authorization header, or "" when there is none.

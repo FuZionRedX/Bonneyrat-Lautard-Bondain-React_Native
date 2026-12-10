@@ -37,11 +37,16 @@ if ($sessionEmail === null) {
         echo json_encode(["success" => false, "error" => "email_taken"]);
         exit;
     }
+    // Health data (age, height, weight) needs explicit consent (GDPR art. 9): no account without it.
+    if (($data["consent"] ?? false) !== true) {
+        echo json_encode(["success" => false, "error" => "consent_required"]);
+        exit;
+    }
     // New account. A plain INSERT (no upsert) fails on the unique email key if another sign-up wins the race.
     $hashedPassword = password_hash($plainPassword, PASSWORD_DEFAULT);
     $stmt = $conn->prepare(
-        "INSERT INTO users (email, password, full_name, age, gender, height, weight, goal, dark_mode, language)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        "INSERT INTO users (email, password, full_name, age, gender, height, weight, goal, dark_mode, language, consent_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())"
     );
     $stmt->bind_param("sssissssis", $email, $hashedPassword, $fullName, $age, $gender, $height, $weight, $goal, $darkmode, $language);
     $isNew = true;

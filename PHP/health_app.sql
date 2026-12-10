@@ -77,7 +77,8 @@ CREATE TABLE `users` (
   `weight` float DEFAULT NULL,
   `goal` varchar(100) DEFAULT NULL,
   `dark_mode` tinyint(1) NOT NULL DEFAULT 1,
-  `language` varchar(2) DEFAULT NULL
+  `language` varchar(2) DEFAULT NULL,
+  `consent_at` datetime DEFAULT NULL COMMENT 'When the user agreed to the processing of their health data'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -136,19 +137,19 @@ ALTER TABLE `users`
 -- Constraints for table `favorite_recipes`
 --
 ALTER TABLE `favorite_recipes`
-  ADD CONSTRAINT `fk_favorite_recipes_user` FOREIGN KEY (`user_email`) REFERENCES `users` (`email`) ON DELETE CASCADE;
+  ADD CONSTRAINT `fk_favorite_recipes_user` FOREIGN KEY (`user_email`) REFERENCES `users` (`email`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 --
 -- Constraints for table `meal_history`
 --
 ALTER TABLE `meal_history`
-  ADD CONSTRAINT `fk_meal_history_user` FOREIGN KEY (`user_email`) REFERENCES `users` (`email`) ON DELETE CASCADE;
+  ADD CONSTRAINT `fk_meal_history_user` FOREIGN KEY (`user_email`) REFERENCES `users` (`email`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 --
 -- Constraints for table `sessions`
 --
 ALTER TABLE `sessions`
-  ADD CONSTRAINT `fk_sessions_user` FOREIGN KEY (`user_email`) REFERENCES `users` (`email`) ON DELETE CASCADE;
+  ADD CONSTRAINT `fk_sessions_user` FOREIGN KEY (`user_email`) REFERENCES `users` (`email`) ON DELETE CASCADE ON UPDATE CASCADE;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
