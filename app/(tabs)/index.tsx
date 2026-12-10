@@ -189,9 +189,7 @@ export default function HomeScreen() {
               <View style={styles.articleTop}>
                 <MealThumb meal={ARTICLE_IMAGES[i % ARTICLE_IMAGES.length]} size={72} radius={16} />
                 <View style={styles.flex}>
-                  <Text style={[styles.cardLabel, { color: colors.primaryText }]}>
-                    {article.tag} · {t('{n} min read', { n: article.minutes })}
-                  </Text>
+                  <Text style={[styles.cardLabel, { color: colors.primaryText }]}>{article.tag}</Text>
                   <Text style={[heading(15, 'bold'), { color: colors.text, marginTop: 2 }]}>{article.title}</Text>
                 </View>
               </View>

@@ -13,7 +13,6 @@
       {
         "id": "fibre",
         "tag": "Nutrition",
-        "minutes": 2,
         "title": "Why fibre keeps you full",
         "summary": "Fibre slows digestion, steadies your blood sugar and keeps hunger away between meals.",
         "body": "Fibre is the part of plants your body cannot digest. Soluble fibre (oats, beans, apples) forms a gel that slows digestion, so energy is released gradually. Insoluble fibre (wholegrains, vegetables) adds bulk and helps your gut work well. Most adults eat less than the recommended 25 to 30 g a day. Easy wins: oats at breakfast, a handful of beans in your salad, and fruit with the skin on."
@@ -21,7 +20,6 @@
       {
         "id": "plan",
         "tag": "Planning",
-        "minutes": 2,
         "title": "Plan once, eat well all week",
         "summary": "Ten minutes of planning on Sunday saves money, time and last-minute takeaway orders.",
         "body": "People who plan their meals tend to eat more varied food and waste less. Pick your meals for the week in the Planner, then open Groceries: every ingredient is merged into one list. Cook staples like rice, grains or roasted vegetables in batches, and keep a couple of quick backup meals for busy evenings."
@@ -29,7 +27,6 @@
       {
         "id": "water",
         "tag": "Hydration",
-        "minutes": 1,
         "title": "Hydration is more than water",
         "summary": "About a fifth of the water you need comes from food. Here is how to keep up.",
         "body": "Fruit and vegetables like cucumber, watermelon and oranges are mostly water. Soups, milk and tea count too. A simple check: pale yellow urine means you are drinking enough. Drink more when it is hot or when you exercise, and keep a bottle within reach during the day."
@@ -50,7 +47,6 @@
       {
         "id": "fibre",
         "tag": "Nutrition",
-        "minutes": 2,
         "title": "Pourquoi les fibres rassasient",
         "summary": "Les fibres ralentissent la digestion, stabilisent la glycémie et éloignent la faim entre les repas.",
         "body": "Les fibres sont la partie des plantes que le corps ne digère pas. Les fibres solubles (avoine, légumineuses, pommes) forment un gel qui ralentit la digestion : l'énergie est libérée progressivement. Les fibres insolubles (céréales complètes, légumes) donnent du volume et aident l'intestin à bien fonctionner. La plupart des adultes en mangent moins que les 25 à 30 g recommandés par jour. Faciles à adopter : de l'avoine au petit-déjeuner, une poignée de haricots dans la salade et des fruits avec la peau."
@@ -58,7 +54,6 @@
       {
         "id": "plan",
         "tag": "Organisation",
-        "minutes": 2,
         "title": "Planifiez une fois, mangez bien toute la semaine",
         "summary": "Dix minutes de planification le dimanche font gagner de l'argent, du temps et évitent les commandes de dernière minute.",
         "body": "Les personnes qui planifient leurs repas mangent plus varié et gaspillent moins. Choisissez vos repas de la semaine dans le Planning, puis ouvrez Courses : tous les ingrédients sont réunis dans une seule liste. Préparez à l'avance les bases comme le riz, les céréales ou les légumes rôtis, et gardez deux ou trois repas rapides pour les soirs chargés."
@@ -66,7 +61,6 @@
       {
         "id": "water",
         "tag": "Hydratation",
-        "minutes": 1,
         "title": "S'hydrater, ce n'est pas que boire de l'eau",
         "summary": "Environ un cinquième de l'eau dont vous avez besoin vient de l'alimentation. Voici comment suivre le rythme.",
         "body": "Les fruits et légumes comme le concombre, la pastèque et les oranges sont surtout composés d'eau. Les soupes, le lait et le thé comptent aussi. Un repère simple : une urine jaune pâle indique que vous buvez assez. Buvez davantage quand il fait chaud ou pendant le sport, et gardez une bouteille à portée de main dans la journée."
@@ -87,7 +81,6 @@
       {
         "id": "fibre",
         "tag": "Nutrición",
-        "minutes": 2,
         "title": "Por qué la fibra te sacia",
         "summary": "La fibra ralentiza la digestión, estabiliza el azúcar en sangre y aleja el hambre entre comidas.",
         "body": "La fibra es la parte de las plantas que el cuerpo no puede digerir. La fibra soluble (avena, legumbres, manzanas) forma un gel que ralentiza la digestión, así la energía se libera poco a poco. La fibra insoluble (cereales integrales, verduras) aporta volumen y ayuda al intestino. La mayoría de los adultos toma menos de los 25 a 30 g recomendados al día. Fácil de conseguir: avena en el desayuno, un puñado de alubias en la ensalada y fruta con piel."
@@ -95,7 +88,6 @@
       {
         "id": "plan",
         "tag": "Planificación",
-        "minutes": 2,
         "title": "Planifica una vez, come bien toda la semana",
         "summary": "Diez minutos de planificación el domingo ahorran dinero, tiempo y pedidos de última hora.",
         "body": "Quienes planifican sus comidas comen más variado y desperdician menos. Elige las comidas de la semana en el Planificador y abre Compras: todos los ingredientes se juntan en una sola lista. Prepara de antemano bases como arroz, cereales o verduras asadas, y ten un par de comidas rápidas para las noches con prisa."
@@ -103,7 +95,6 @@
       {
         "id": "water",
         "tag": "Hidratación",
-        "minutes": 1,
         "title": "Hidratarse es más que beber agua",
         "summary": "Cerca de una quinta parte del agua que necesitas viene de la comida. Así puedes mantener el ritmo.",
         "body": "Frutas y verduras como el pepino, la sandía y las naranjas son casi todo agua. Las sopas, la leche y el té también cuentan. Una pista sencilla: si la orina es amarillo claro, bebes suficiente. Bebe más cuando hace calor o haces deporte, y ten una botella a mano durante el día."
@@ -124,7 +115,6 @@
       {
         "id": "fibre",
         "tag": "Ernährung",
-        "minutes": 2,
         "title": "Warum Ballaststoffe satt machen",
         "summary": "Ballaststoffe verlangsamen die Verdauung, halten den Blutzucker stabil und den Hunger zwischen den Mahlzeiten fern.",
         "body": "Ballaststoffe sind der Teil von Pflanzen, den der Körper nicht verdauen kann. Lösliche Ballaststoffe (Hafer, Bohnen, Äpfel) bilden ein Gel, das die Verdauung bremst, sodass Energie langsam freigesetzt wird. Unlösliche Ballaststoffe (Vollkorn, Gemüse) sorgen für Volumen und eine gesunde Verdauung. Die meisten Erwachsenen essen weniger als die empfohlenen 25 bis 30 g pro Tag. Einfache Tricks: Haferflocken zum Frühstück, eine Handvoll Bohnen im Salat und Obst mit Schale."
@@ -132,7 +122,6 @@
       {
         "id": "plan",
         "tag": "Planung",
-        "minutes": 2,
         "title": "Einmal planen, die ganze Woche gut essen",
         "summary": "Zehn Minuten Planung am Sonntag sparen Geld, Zeit und spontane Bestellungen beim Lieferdienst.",
         "body": "Wer seine Mahlzeiten plant, isst abwechslungsreicher und wirft weniger weg. Wähle deine Mahlzeiten für die Woche im Planer und öffne dann Einkauf: Alle Zutaten landen in einer Liste. Koch Grundlagen wie Reis, Getreide oder Ofengemüse auf Vorrat und halte ein paar schnelle Gerichte für stressige Abende bereit."
@@ -140,7 +129,6 @@
       {
         "id": "water",
         "tag": "Trinken",
-        "minutes": 1,
         "title": "Trinken ist mehr als Wasser",
         "summary": "Etwa ein Fünftel des Wassers, das du brauchst, kommt aus dem Essen. So bleibst du gut versorgt.",
         "body": "Obst und Gemüse wie Gurke, Wassermelone und Orangen bestehen größtenteils aus Wasser. Suppen, Milch und Tee zählen auch. Ein einfacher Check: Hellgelber Urin heißt, dass du genug trinkst. Trink mehr bei Hitze oder Sport und hab tagsüber eine Flasche griffbereit."
