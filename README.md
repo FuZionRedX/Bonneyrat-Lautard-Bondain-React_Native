@@ -22,6 +22,10 @@ Tu connais la chanson. Tu ouvres une appli de régime, elle te demande ton poids
 
 VitalSync, elle, change de menu chaque jour de la semaine. Et elle lit le code-barres de ce que tu as acheté.
 
+## Télécharger
+
+L'APK Android se télécharge sur **[health.obonneyrat.fr](https://health.obonneyrat.fr)** (Android 7.0 ou plus, téléphones 64 bits). L'appli n'est pas sur le Play Store : Android demande une fois d'autoriser l'installation depuis le navigateur.
+
 ## Avant / après
 
 <p align="center">
@@ -62,6 +66,7 @@ La liste de courses fusionne les ingrédients de tous les repas planifiés. Une 
 
 - **Articles :** des articles courts sur l'accueil (`app/src/data/news.json`).
 - **Historique :** repas passés et à venir, semaine par semaine.
+- **Connexion :** email et mot de passe, ou Google et GitHub. À la première connexion avec Google ou GitHub, le formulaire de profil s'ouvre déjà rempli avec ton nom et ton email : il ne reste que tes mensurations et ton objectif.
 - **Profil :** données de santé, objectifs, changement de mot de passe, suppression du compte.
 - **Langues :** anglais, français, espagnol et allemand, enregistrées sur ton compte.
 - **Navigation :** swipe à gauche ou à droite entre les onglets principaux.
@@ -79,8 +84,9 @@ app/                   l'appli mobile (projet Expo)
   src/constants/       catégories de repas, couleurs du thème
   src/lib/             appels API, nutrition, suggestions, Open Food Facts, traductions
   src/data/            news.json
+  plugins/             plugin Expo qui signe les APK de release
 api/                   backend PHP : endpoints REST, authentification, health_app.sql
-web/                   le site web (à venir, une fois l'APK terminé)
+web/                   le site de téléchargement de l'APK (page statique)
 ```
 
 ## Installation
@@ -121,6 +127,25 @@ CREATE TABLE favorite_recipes (
   CONSTRAINT fk_favorite_recipes_user FOREIGN KEY (user_email) REFERENCES users (email) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 ```
+
+## Construire l'APK
+
+Google et GitHub ne marchent pas dans Expo Go : il faut un vrai APK. Sous Windows, il te faut :
+
+1. **Java 17 ou plus.** Celui d'Android Studio suffit : mets `JAVA_HOME` sur `C:\Program Files\Android\Android Studio\jbr`.
+2. **Le SDK Android.** `npx expo prebuild` crée `app/android/`. Ajoute ensuite `sdk.dir` dans `app/android/local.properties`, ou mets `ANDROID_HOME`.
+3. **CMake 3.31.6** (`sdkmanager "cmake;3.31.6"`), avec `cmake.dir` dans `local.properties`. Le ninja du CMake 3.22.1 par défaut ne gère pas les chemins longs de Windows et échoue sur « build.ninja still dirty after 100 tries ».
+4. **La clé de release.** `app/plugins/withReleaseSigning.js` lit le keystore et ses mots de passe dans `~/.gradle/gradle.properties` (`VITALSYNC_UPLOAD_STORE_FILE`, `_STORE_PASSWORD`, `_KEY_ALIAS`, `_KEY_PASSWORD`), hors du dépôt. Sans eux, l'APK est signé avec la clé de debug publique de React Native.
+
+Puis, depuis `app/android` :
+
+```powershell
+.\gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+```
+
+L'APK sort dans `app/android/app/build/outputs/apk/release/`. `web/README.md` explique comment le publier sur le site.
+
+Pour la connexion Google, chaque clé de signature a besoin de son ID client Android dans Google Cloud (paquet `com.vitalsync.app` et SHA-1 de la clé), et `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` doit être dans `app/.env.local`.
 
 ## Commandes
 
