@@ -162,7 +162,7 @@ async function postJson<T>(file: string, body: unknown): Promise<T | null> {
 
 export type MealsByCategory = Record<MealCategory, Meal[]>;
 
-// FatSecret recipes through PHP/recipes.php: under each category's kcal target (0 = no limit),
+// FatSecret recipes through api/recipes.php: under each category's kcal target (0 = no limit),
 // or the recipes of saved plans by id. Names come machine-translated to `lang`.
 // null = PHP or FatSecret could not be reached.
 export function fetchRecipes(

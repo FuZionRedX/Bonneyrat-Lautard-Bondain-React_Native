@@ -2,7 +2,7 @@
 // Converts the US kitchen units of FatSecret recipes to metric:
 // "1 cup milk" -> "240 ml milk", "8 oz cheese" -> "230 g cheese", "400°F" -> "200°C", "9x13 inch" -> "23x33 cm".
 // Teaspoons and tablespoons stay: they are used as spoon measures in Europe too.
-// Tested by PHP/tests/metric_test.php.
+// Tested by api/tests/metric_test.php.
 
 // "2 1/2", "1-1/2", "1½", "1/3", "1.5", "½"
 const METRIC_NUMBER = '(\d+(?:\s+|-)\d+\/\d+|\d+\s*[½¼¾⅓⅔⅛]|\d+\/\d+|\d+(?:[.,]\d+)?|[½¼¾⅓⅔⅛])';

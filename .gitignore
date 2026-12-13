@@ -39,12 +39,12 @@ yarn-error.*
 app-example
 
 # generated native folders
-/ios
-/android
+/app/ios
+/app/android
 
 .md
 .claude
-# FatSecret API keys (copy PHP/fatsecret_keys.example.php)
-PHP/fatsecret_keys.php
-# GitHub OAuth App keys (copy PHP/github_keys.example.php)
-PHP/github_keys.php
+# FatSecret API keys (copy api/fatsecret_keys.example.php)
+api/fatsecret_keys.php
+# GitHub OAuth App keys (copy api/github_keys.example.php)
+api/github_keys.php

@@ -10,7 +10,7 @@ import { useProfile } from "@/contexts/profile-context";
 // On web, closes the Google popup and hands its result back to this page.
 WebBrowser.maybeCompleteAuthSession();
 
-// OAuth client IDs from Google Cloud Console, set in .env (same values as PHP/google_login.php).
+// OAuth client IDs from Google Cloud Console, set in .env (same values as api/google_login.php).
 const CLIENT_IDS = {
   webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
   androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,

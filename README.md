@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/readme/hero.png" alt="VitalSync, appli mobile iOS et Android : 64 recettes, 4 repas par jour, 7 jours planifiés, 1 liste de courses" width="720" />
+  <img src="app/assets/readme/hero.png" alt="VitalSync, appli mobile iOS et Android : 64 recettes, 4 repas par jour, 7 jours planifiés, 1 liste de courses" width="720" />
 </p>
 
 <p align="center">
@@ -25,13 +25,13 @@ VitalSync, elle, change de menu chaque jour de la semaine. Et elle lit le code-b
 ## Avant / après
 
 <p align="center">
-  <img src="assets/readme/before-after.png" alt="Sans VitalSync, 5 étapes : calculer ton IMC à la main, chercher ton métabolisme de base, trouver des recettes qui tombent juste, additionner les calories de chaque repas, recopier tous les ingrédients sur un papier. Avec VitalSync, 1 bouton : Semaine, 7 jours planifiés, liste de courses incluse." width="720" />
+  <img src="app/assets/readme/before-after.png" alt="Sans VitalSync, 5 étapes : calculer ton IMC à la main, chercher ton métabolisme de base, trouver des recettes qui tombent juste, additionner les calories de chaque repas, recopier tous les ingrédients sur un papier. Avec VitalSync, 1 bouton : Semaine, 7 jours planifiés, liste de courses incluse." width="720" />
 </p>
 
 ## Le planning
 
 <p align="center">
-  <img src="assets/readme/week.png" alt="Écran d'accueil le samedi 21 novembre : 2 128 kcal prévues sur 2 133 (100 %), 6 repas, conseil du jour, et les recettes du jour comme Pear and Cheese Plate (220 kcal) et Trail Mix (230 kcal)" width="480" />
+  <img src="app/assets/readme/week.png" alt="Écran d'accueil le samedi 21 novembre : 2 128 kcal prévues sur 2 133 (100 %), 6 repas, conseil du jour, et les recettes du jour comme Pear and Cheese Plate (220 kcal) et Trail Mix (230 kcal)" width="480" />
 </p>
 
 Planifie aujourd'hui ou n'importe lequel des six jours suivants. Une alerte s'affiche quand tu dépasses ta limite. Le bouton Semaine met un combo différent chaque jour. Un autre tap vide une journée.
@@ -41,10 +41,10 @@ Un aliment absent de la liste ? Ajoute-le toi-même au plan du jour.
 ## Les suggestions
 
 <p align="center">
-  <img src="assets/readme/numbers.png" alt="Zéro calcul, et pourtant sur mesure : 64 recettes, 16 par type de repas, du petit-déjeuner à la collation ; 7 jours de repas planifiés en un seul geste, liste de courses comprise. Objectif calorique calculé à partir de ton IMC et de ton métabolisme de base." width="600" />
+  <img src="app/assets/readme/numbers.png" alt="Zéro calcul, et pourtant sur mesure : 64 recettes, 16 par type de repas, du petit-déjeuner à la collation ; 7 jours de repas planifiés en un seul geste, liste de courses comprise. Objectif calorique calculé à partir de ton IMC et de ton métabolisme de base." width="600" />
 </p>
 
-L'onglet Recettes choisit des combinaisons de repas qui collent à ton objectif calorique, parmi de vraies recettes (photo, calories par portion, ingrédients) de l'[API fatsecret Platform](https://platform.fatsecret.com). Le backend PHP (`PHP/recipes.php`) cherche des recettes sous l'objectif de chaque type de repas. La logique de combinaison vit dans `lib/suggest.ts` et `lib/nutrition.ts`, et les deux sont testés.
+L'onglet Recettes choisit des combinaisons de repas qui collent à ton objectif calorique, parmi de vraies recettes (photo, calories par portion, ingrédients) de l'[API fatsecret Platform](https://platform.fatsecret.com). Le backend PHP (`api/recipes.php`) cherche des recettes sous l'objectif de chaque type de repas. La logique de combinaison vit dans `app/src/lib/suggest.ts` et `app/src/lib/nutrition.ts`, et les deux sont testés.
 
 fatsecret n'autorise à garder que l'identifiant d'une recette : les plans enregistrés ne stockent donc que des identifiants, et le backend redemande le reste (avec un cache de 24 h au plus).
 
@@ -60,7 +60,7 @@ La liste de courses fusionne les ingrédients de tous les repas planifiés. Une 
 
 ## Tout le reste
 
-- **Articles :** des articles courts sur l'accueil (`data/news.json`).
+- **Articles :** des articles courts sur l'accueil (`app/src/data/news.json`).
 - **Historique :** repas passés et à venir, semaine par semaine.
 - **Profil :** données de santé, objectifs, changement de mot de passe, suppression du compte.
 - **Langues :** anglais, français, espagnol et allemand, enregistrées sur ton compte.
@@ -71,13 +71,16 @@ La liste de courses fusionne les ingrédients de tous les repas planifiés. Une 
 L'appli utilise Expo Router, avec un routage basé sur les fichiers. L'état vit dans trois contextes React : profil, plan de repas, langue. Les plans et les profils sont enregistrés par une petite API REST en PHP, avec MySQL derrière. Les données produit viennent d'Open Food Facts.
 
 ```text
-app/              écrans (onglets dans app/(tabs)/, plus scan, réglages, historique, inscription)
-components/ui/    kit UI partagé
-contexts/         profil, plan de repas, langue
-constants/        catégories de repas, couleurs du thème
-lib/              appels API, nutrition, suggestions, Open Food Facts, traductions
-data/             news.json
-PHP/              endpoints REST, authentification, health_app.sql
+app/                   l'appli mobile (projet Expo)
+  assets/              images
+  src/app/             écrans (onglets dans src/app/(tabs)/, plus scan, réglages, historique, inscription)
+  src/components/ui/   kit UI partagé
+  src/contexts/        profil, plan de repas, langue
+  src/constants/       catégories de repas, couleurs du thème
+  src/lib/             appels API, nutrition, suggestions, Open Food Facts, traductions
+  src/data/            news.json
+api/                   backend PHP : endpoints REST, authentification, health_app.sql
+web/                   le site web (à venir, une fois l'APK terminé)
 ```
 
 ## Installation
@@ -86,17 +89,17 @@ Il te faut [Node.js](https://nodejs.org/) (LTS) et un serveur PHP avec MySQL, pa
 
 ```bash
 git clone https://github.com/FuZionRedX/Bonneyrat-Lautard-Bondain-React_Native.git
-cd Bonneyrat-Lautard-Bondain-React_Native
+cd Bonneyrat-Lautard-Bondain-React_Native/app
 npm install
 npm start
 ```
 
 Ensuite, installe le backend :
 
-1. Importe `PHP/health_app.sql` dans MySQL.
-2. Copie les fichiers de `PHP/` à la racine de ton serveur web, par exemple `htdocs/health_app/`.
-3. Mets tes identifiants de base de données dans `PHP/config.php`.
-4. Crée une clé sur [platform.fatsecret.com](https://platform.fatsecret.com) (offre gratuite). Copie `PHP/fatsecret_keys.example.php` en `PHP/fatsecret_keys.php` (ignoré par git) et colle ton Client ID et ton Client Secret.
+1. Importe `api/health_app.sql` dans MySQL.
+2. Copie les fichiers de `api/` à la racine de ton serveur web, par exemple `htdocs/health_app/`.
+3. Mets tes identifiants de base de données dans `api/config.php`.
+4. Crée une clé sur [platform.fatsecret.com](https://platform.fatsecret.com) (offre gratuite). Copie `api/fatsecret_keys.example.php` en `api/fatsecret_keys.php` (ignoré par git) et colle ton Client ID et ton Client Secret.
 5. Dans ton compte fatsecret, autorise l'IP publique du PC qui fait tourner PHP (`curl https://api.ipify.org` la donne). fatsecret refuse les autres IP : refais-le si tu changes de réseau.
 
 L'appli trouve l'IP du backend via le serveur de dev d'Expo : un téléphone sur le même réseau marche sans configuration.
@@ -127,7 +130,7 @@ CREATE TABLE favorite_recipes (
 | `npm run android` | Ouvre l'appli dans l'émulateur Android. |
 | `npm run ios` | Ouvre l'appli dans le simulateur iOS. |
 | `npm run web` | Ouvre l'appli dans le navigateur. |
-| `npm test` | Lance les tests unitaires de `lib/` : calculs de calories, suggestions, lecture d'Open Food Facts, traductions. |
+| `npm test` | Lance les tests unitaires de `app/src/lib/` : calculs de calories, suggestions, lecture d'Open Food Facts, traductions. |
 | `npm run lint` | Lance `expo lint`. |
 
 GitHub Actions lance `tsc`, `expo lint`, `npm test` et une vérification de syntaxe PHP à chaque push.

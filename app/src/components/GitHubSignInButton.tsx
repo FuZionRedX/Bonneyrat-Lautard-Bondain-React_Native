@@ -6,7 +6,7 @@ import { Button } from "@/components/ui";
 import { useLanguage } from "@/contexts/language-context";
 import { useProfile } from "@/contexts/profile-context";
 
-// OAuth App from github.com/settings/developers, set in .env (same value as PHP/github_keys.php).
+// OAuth App from github.com/settings/developers, set in .env (same value as api/github_keys.php).
 const CLIENT_ID = process.env.EXPO_PUBLIC_GITHUB_CLIENT_ID;
 const DISCOVERY = {
   authorizationEndpoint: "https://github.com/login/oauth/authorize",

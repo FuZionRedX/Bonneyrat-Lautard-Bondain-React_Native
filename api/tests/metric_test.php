@@ -1,5 +1,5 @@
 <?php
-// Run: php PHP/tests/metric_test.php (CI runs it too).
+// Run: php api/tests/metric_test.php (CI runs it too).
 require __DIR__ . "/../metric.php";
 
 $cases = [
