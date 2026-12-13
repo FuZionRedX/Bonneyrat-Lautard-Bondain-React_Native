@@ -1,4 +1,5 @@
 import { makeRedirectUri, useAuthRequest } from "expo-auth-session";
+import { useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import { Platform, StyleProp, ViewStyle } from "react-native";
 
@@ -28,6 +29,7 @@ export function GitHubSignInButton(props: Props) {
 function GitHubButton({ clientId, onError, style }: Props & { clientId: string }) {
   const { t } = useLanguage();
   const { connectWithProvider } = useProfile();
+  const router = useRouter();
   // PKCE is on by default: the server sends request.codeVerifier with the code to GitHub.
   const [request, response, promptAsync] = useAuthRequest(
     { clientId, scopes: ["read:user", "user:email"], redirectUri: REDIRECT_URI },
@@ -49,12 +51,14 @@ function GitHubButton({ clientId, onError, style }: Props & { clientId: string }
       file: "github_login.php",
       body: { code: response.params.code ?? "", codeVerifier: request.codeVerifier, redirectUri: REDIRECT_URI },
     })
-      .then((ok) => {
-        if (!ok) onError(t("GitHub sign-in failed. Try again."));
+      .then((result) => {
+        if (!result) onError(t("GitHub sign-in failed. Try again."));
+        // New account: the form opens with GitHub's name and email, the user fills in the rest.
+        else if (result === "needs_setup") router.push("/profile-setup");
       })
       .catch(() => onError(t("Connection failed. Check your connection and try again.")))
       .finally(() => setFinished(response));
-  }, [response, request, connectWithProvider, onError, t]);
+  }, [response, request, connectWithProvider, onError, t, router]);
 
   return (
     <Button

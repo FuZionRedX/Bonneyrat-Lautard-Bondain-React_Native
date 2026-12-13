@@ -13,7 +13,7 @@ import {
 import Feather from "@expo/vector-icons/Feather";
 
 import { Button, heading, softShadow, type IconName, useThemeColors, PRESSED } from "@/components/ui";
-import { saveProfile } from "@/lib/api";
+import { giveConsent, saveProfile } from "@/lib/api";
 import { Colors, Radius } from "@/constants/theme";
 import {
   EMAIL_PATTERN,
@@ -95,7 +95,9 @@ function InputField({
 
 export default function ProfileSetupScreen() {
   const router = useRouter();
-  const { profile, hasProcessedInput, updateProfile, startSession } = useProfile();
+  const { profile, hasProcessedInput, needsConsent, consentGiven, updateProfile, startSession } = useProfile();
+  // Sign-up, or a logged-in account without consent yet (first Google/GitHub sign-in): ask here.
+  const askConsent = !hasProcessedInput || needsConsent;
   const colors = useThemeColors();
   const { language, t } = useLanguage();
   const [step, setStep] = useState(1);
@@ -117,7 +119,7 @@ export default function ProfileSetupScreen() {
       setStatusMessage(t("Enter a valid email and a password."));
       return;
     }
-    if (step === 1 && !hasProcessedInput && !consent) {
+    if (step === 1 && askConsent && !consent) {
       setStatusMessage(t("Please accept the processing of your health data to create an account."));
       return;
     }
@@ -158,6 +160,14 @@ export default function ProfileSetupScreen() {
     const savedForm = { ...form, email: form.email.trim(), language };
     setSaving(true);
     try {
+      // Consent is recorded before the health data is sent.
+      if (hasProcessedInput && needsConsent) {
+        if (!(await giveConsent())) {
+          setStatusMessage(t("Could not save your consent. Check your connection and try again."));
+          return;
+        }
+        consentGiven();
+      }
       const result = await saveProfile(savedForm, consent);
       if (!result.success) {
         setStatusMessage(
@@ -251,7 +261,7 @@ export default function ProfileSetupScreen() {
                 colors={colors}
               />
 
-              {!hasProcessedInput && (
+              {askConsent && (
                 <View style={styles.consentRow}>
                   <Pressable
                     accessibilityRole="checkbox"

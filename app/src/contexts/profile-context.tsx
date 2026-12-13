@@ -43,7 +43,8 @@ interface ProfileContextValue {
   hasProcessedInput: boolean;
   // True while the saved session is checked at launch: neither logged in nor out yet.
   restoring: boolean;
-  // Logged in to an account that never gave consent for its health data (created before the checkbox).
+  // Logged in to an account that never gave consent for its health data
+  // (created before the checkbox, or by a first Google/GitHub sign-in).
   needsConsent: boolean;
   consentGiven: () => void;
   updateProfile: (nextProfile: ProfileData) => void;
@@ -54,7 +55,8 @@ interface ProfileContextValue {
     password: string,
   ) => Promise<"connected" | "not_found" | "wrong_password">;
   // Sign-in (or first sign-up) with Google or GitHub; false when the server rejects it.
-  connectWithProvider: (login: ProviderLogin) => Promise<boolean>;
+  // "needs_setup": a new account (only the provider's name and email) that must fill in the profile form.
+  connectWithProvider: (login: ProviderLogin) => Promise<false | "connected" | "needs_setup">;
   logout: () => void;
 }
 
@@ -142,7 +144,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         setNeedsConsent(!consentAt);
         setProfile({ ...data, password: "" });
         setHasProcessedInput(true);
-        return true;
+        // Also true for an account whose setup was left unfinished last time.
+        return !data.age || !data.height || !data.weight ? "needs_setup" : "connected";
       },
       logout: () => {
         logoutSession();

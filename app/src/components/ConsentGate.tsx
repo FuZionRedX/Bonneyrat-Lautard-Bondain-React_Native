@@ -24,8 +24,9 @@ export function ConsentGate() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  // Hidden on the policy page it links to, so that page can be read.
-  if (!needsConsent || pathname === "/legal") return null;
+  // Hidden on the policy page it links to, so that page can be read,
+  // and on the profile form, which asks for consent itself (new Google/GitHub accounts).
+  if (!needsConsent || pathname === "/legal" || pathname === "/profile-setup") return null;
 
   const accept = async () => {
     setBusy(true);
