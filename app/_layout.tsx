@@ -1,4 +1,7 @@
-import { Nunito_800ExtraBold, Nunito_900Black, useFonts } from "@expo-google-fonts/nunito";
+// Per-weight imports: the package index would bundle all 18 Nunito files into the app.
+import { Nunito_800ExtraBold } from "@expo-google-fonts/nunito/800ExtraBold";
+import { Nunito_900Black } from "@expo-google-fonts/nunito/900Black";
+import { useFonts } from "@expo-google-fonts/nunito/useFonts";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
