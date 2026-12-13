@@ -9,8 +9,9 @@ const SESSION_DAYS = 30;
 const HISTORY_DAYS = 90;
 
 // Returns the stored password hash for $email, or null when no such user exists.
+// Google accounts have no password: they get "", which password_verify() never accepts.
 function get_password_hash(mysqli $conn, string $email): ?string {
-    $stmt = $conn->prepare("SELECT password FROM users WHERE email = ? LIMIT 1");
+    $stmt = $conn->prepare("SELECT COALESCE(password, '') AS password FROM users WHERE email = ? LIMIT 1");
     $stmt->bind_param("s", $email);
     $stmt->execute();
     $row = $stmt->get_result()->fetch_assoc();
@@ -28,6 +29,20 @@ function create_session(mysqli $conn, string $email): string {
     $stmt->bind_param("ssi", $hash, $email, $days);
     $stmt->execute();
     return $token;
+}
+
+// Sign-in with a provider that has verified the user owns $email (Google, GitHub): returns a session token.
+// First sign-in for this email: creates the account with no password and only the provider's name.
+// It holds no health data yet, so consent_at stays NULL and the app asks for consent (ConsentGate)
+// before the profile is filled in. An existing account with this email is simply logged in.
+function provider_login(mysqli $conn, string $email, string $name): string {
+    if (get_password_hash($conn, $email) === null) {
+        // IGNORE: if two sign-ins race, the second one finds the account the first created.
+        $stmt = $conn->prepare("INSERT IGNORE INTO users (email, password, full_name) VALUES (?, NULL, ?)");
+        $stmt->bind_param("ss", $email, $name);
+        $stmt->execute();
+    }
+    return create_session($conn, $email);
 }
 
 // Storage limitation (GDPR art. 5): drops expired sessions and old meal plans of every user.

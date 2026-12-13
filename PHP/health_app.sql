@@ -69,7 +69,7 @@ CREATE TABLE `sessions` (
 CREATE TABLE `users` (
   `id` int(11) NOT NULL,
   `email` varchar(255) NOT NULL,
-  `password` varchar(255) NOT NULL,
+  `password` varchar(255) DEFAULT NULL COMMENT 'NULL for accounts that sign in with Google',
   `full_name` varchar(255) DEFAULT NULL,
   `age` int(11) DEFAULT NULL,
   `gender` varchar(50) DEFAULT NULL,
