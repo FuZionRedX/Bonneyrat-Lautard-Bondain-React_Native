@@ -42,12 +42,13 @@ if ($password !== "") {
 
 echo json_encode([
     "email" => $row["email"],
-    "fullName" => $row["full_name"],
+    // ?? "": accounts made by Google/GitHub sign-in have NULL here, and the app expects strings.
+    "fullName" => $row["full_name"] ?? "",
     "age" => (string)$row["age"],
-    "gender" => $row["gender"],
+    "gender" => $row["gender"] ?? "",
     "height" => (string)$row["height"],
     "weight" => (string)$row["weight"],
-    "goal" => $row["goal"],
+    "goal" => $row["goal"] ?? "",
     "darkMode" => ((int)($row["dark_mode"] ?? 0)) === 1,
     "language" => $row["language"],
     // null for accounts created before the consent checkbox: the app asks for it (ConsentGate).
