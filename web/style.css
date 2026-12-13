@@ -1,0 +1,106 @@
+/* Same palette as the app (app/src/constants/theme.ts), light and dark. */
+@font-face {
+  font-family: "Nunito";
+  src: url("assets/Nunito_800ExtraBold.ttf") format("truetype");
+  font-weight: 800;
+  font-display: swap;
+}
+
+:root {
+  --bg: #F4F8F5;
+  --card: #FFFFFF;
+  --text: #13261C;
+  --muted: #4A5E53;
+  --border: #E1EBE4;
+  --primary: #1A8550;
+  --on-primary: #FFFFFF;
+  --primary-light: #E3F6EA;
+  --primary-text: #167A49;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0E1612;
+    --card: #17221C;
+    --text: #E8F1EC;
+    --muted: #B3C4BA;
+    --border: #26352D;
+    --primary: #4FD488;
+    --on-primary: #06150D;
+    --primary-light: #1A3A28;
+    --primary-text: #7FE0A6;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+h1, h2, h3 { font-family: "Nunito", system-ui, sans-serif; font-weight: 800; line-height: 1.2; }
+
+/* Hero */
+.hero {
+  position: relative;
+  overflow: hidden;
+  background: var(--primary-light);
+  padding: 64px 20px 72px;
+}
+.hero-inner { position: relative; max-width: 640px; margin: 0 auto; text-align: center; }
+.logo {
+  width: 112px; height: 112px; object-fit: contain;
+  background: #FFFFFF; border-radius: 28px; padding: 14px;
+  box-shadow: 0 8px 24px rgb(19 38 28 / 0.12);
+}
+h1 { font-size: clamp(30px, 6vw, 46px); margin: 28px 0 16px; }
+.lead { color: var(--muted); font-size: 19px; margin: 0 auto 32px; max-width: 520px; }
+
+.download {
+  display: inline-flex; align-items: center; gap: 10px;
+  background: var(--primary); color: var(--on-primary);
+  font-weight: 700; font-size: 18px; text-decoration: none;
+  padding: 16px 30px; border-radius: 16px;
+  box-shadow: 0 6px 18px rgb(26 133 80 / 0.3);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.download:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgb(26 133 80 / 0.35); }
+.download:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+.meta { color: var(--muted); font-size: 14px; margin-top: 14px; }
+
+/* Decorative dishes around the hero */
+/* The images have a square background: clip them to the round plate. */
+.food { position: absolute; width: 150px; border-radius: 50%; opacity: 0.9; pointer-events: none; }
+.food-1 { top: -30px; left: -30px; }
+.food-2 { top: 40px; right: -40px; }
+.food-3 { bottom: -40px; left: 6%; }
+.food-4 { bottom: -30px; right: 8%; }
+@media (max-width: 760px) { .food { width: 96px; opacity: 0.5; } }
+
+/* Sections */
+main { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+section { padding: 64px 0 8px; }
+h2 { font-size: 32px; text-align: center; margin: 0 0 32px; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 20px; }
+.card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 22px;
+  padding: 24px;
+}
+.card img { width: 64px; height: 64px; border-radius: 50%; }
+.card h3 { font-size: 20px; margin: 12px 0 8px; }
+.card p { color: var(--muted); margin: 0; font-size: 16px; }
+
+.install { max-width: 640px; margin: 0 auto; }
+.install ol { background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 24px 24px 24px 48px; margin: 0; }
+.install li { margin: 8px 0; padding-left: 4px; }
+.install li::marker { color: var(--primary-text); font-weight: 800; }
+.install code { background: var(--primary-light); color: var(--primary-text); padding: 2px 6px; border-radius: 6px; }
+.note { text-align: center; color: var(--muted); }
+
+footer { text-align: center; color: var(--muted); font-size: 14px; padding: 56px 20px 40px; }
+
+@media (prefers-reduced-motion: reduce) { .download { transition: none; } }

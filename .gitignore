@@ -48,3 +48,6 @@ app-example
 api/fatsecret_keys.php
 # GitHub OAuth App keys (copy api/github_keys.example.php)
 api/github_keys.php
+
+# Built APK for the website: copied from app/android, too big for git; deploy it with the site.
+web/*.apk
