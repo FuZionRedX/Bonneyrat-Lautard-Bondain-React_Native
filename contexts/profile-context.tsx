@@ -1,4 +1,4 @@
-import { loginProfile, logoutSession, restoreProfile, setAuthToken } from "@/lib/api";
+import { loginProfile, logoutSession, providerLogin, restoreProfile, setAuthToken, type ProviderLogin } from "@/lib/api";
 import { loadToken, storeToken } from "@/lib/session";
 import type { Language } from "@/lib/translations";
 import React, {
@@ -53,6 +53,8 @@ interface ProfileContextValue {
     email: string,
     password: string,
   ) => Promise<"connected" | "not_found" | "wrong_password">;
+  // Sign-in (or first sign-up) with Google or GitHub; false when the server rejects it.
+  connectWithProvider: (login: ProviderLogin) => Promise<boolean>;
   logout: () => void;
 }
 
@@ -123,6 +125,24 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         setProfile({ ...data, password: "" });
         setHasProcessedInput(true);
         return "connected" as const;
+      },
+      connectWithProvider: async (login: ProviderLogin) => {
+        const token = await providerLogin(login);
+        if (!token) return false;
+
+        // Same as app launch: the new session's token loads the profile.
+        setAuthToken(token);
+        const restored = await restoreProfile();
+        if (!restored) {
+          setAuthToken(null);
+          return false;
+        }
+        await storeToken(token);
+        const { consentAt, ...data } = restored;
+        setNeedsConsent(!consentAt);
+        setProfile({ ...data, password: "" });
+        setHasProcessedInput(true);
+        return true;
       },
       logout: () => {
         logoutSession();

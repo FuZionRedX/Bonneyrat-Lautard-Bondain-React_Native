@@ -16,6 +16,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Feather from "@expo/vector-icons/Feather";
 
+import { GitHubSignInButton } from "@/components/GitHubSignInButton";
+import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { Button, Card, CapsLabel, GroupCard, heading, ListRow, Pill, SectionHeader, softShadow, useThemeColors, PRESSED } from "@/components/ui";
 import { getNutrition } from "@/lib/nutrition";
 import { LAST_PROFILE_EMAIL_KEY, Radius } from "@/constants/theme";
@@ -267,6 +269,9 @@ export default function ProfileScreen() {
 
           <Button label={t("Log In")} onPress={handleConnectProfile} loading={isConnecting} style={styles.loginButton} />
 
+          <GoogleSignInButton onError={setConnectError} style={styles.providerButton} />
+          <GitHubSignInButton onError={setConnectError} style={styles.providerButton} />
+
           <Pressable accessibilityRole="button" style={({ pressed }) => [styles.signupRow, pressed && PRESSED]} onPress={() => router.push("/profile-setup")}>
             <Text style={[styles.signupMuted, { color: colors.tertiaryText }]}>{t("Don't have an account?")} </Text>
             <Text style={[styles.signupLink, { color: colors.primaryText }]}>{t("Sign Up")}</Text>
@@ -382,6 +387,7 @@ const styles = StyleSheet.create({
   eyeButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center", marginRight: -10 },
   loginError: { marginTop: 6, fontSize: 13, fontWeight: "600" },
   loginButton: { marginTop: 22 },
+  providerButton: { marginTop: 12 },
   signupRow: { flexDirection: "row", justifyContent: "center", alignItems: "center", minHeight: 48, marginTop: 6 },
   signupMuted: { fontSize: 15 },
   signupLink: { fontSize: 15, fontWeight: "800" },

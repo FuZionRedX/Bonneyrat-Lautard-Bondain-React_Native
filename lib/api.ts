@@ -127,6 +127,25 @@ export async function loginProfile(
   return { status: "connected", profile: profile as GetProfileResponse, token };
 }
 
+// Sign-in endpoints of the providers; each takes what its provider gave the app.
+export type ProviderLogin =
+  | { file: "google_login.php"; body: { idToken: string } }
+  | { file: "github_login.php"; body: { code: string; codeVerifier: string; redirectUri: string } };
+
+// Exchanges what Google or GitHub gave the app for a session token; null when the server rejects it.
+// Throws when the server cannot be reached.
+export async function providerLogin({ file, body }: ProviderLogin): Promise<string | null> {
+  const res = await fetch(`${API_BASE}/${file}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (res.status === 401) return null;
+  if (!res.ok) throw new Error(`${file}: HTTP ${res.status}`);
+  const data = await res.json();
+  return data.success ? data.token : null;
+}
+
 // POSTs JSON to a PHP file; null when the server can't be reached or answers with an error status.
 async function postJson<T>(file: string, body: unknown): Promise<T | null> {
   try {
