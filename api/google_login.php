@@ -8,7 +8,8 @@ require "auth.php";
 // OAuth client IDs from Google Cloud Console (one per platform). Same values as EXPO_PUBLIC_GOOGLE_* in .env.
 // They are public, not secrets: a token is accepted only if it was issued for one of them.
 const GOOGLE_CLIENT_IDS = [
-    "", // Web client ID
+    // Web client ID: the app's native sign-in asks for ID tokens issued to it.
+    "134597178275-s9aogr8cafp04obc74ucdhrmqm3sh0ka.apps.googleusercontent.com",
     "134597178275-i0h8njkpkpkl93sq9viee3abk8g0l6mr.apps.googleusercontent.com", // Android client ID
     "", // iOS client ID
 ];

@@ -1,69 +1,70 @@
-import * as Google from "expo-auth-session/providers/google";
-import * as WebBrowser from "expo-web-browser";
-import React, { useEffect, useRef, useState } from "react";
+import { GoogleSignin, isErrorWithCode, statusCodes } from "@react-native-google-signin/google-signin";
+import { useRouter } from "expo-router";
+import React, { useState } from "react";
 import { Platform, StyleProp, ViewStyle } from "react-native";
 
 import { Button } from "@/components/ui";
 import { useLanguage } from "@/contexts/language-context";
 import { useProfile } from "@/contexts/profile-context";
 
-// On web, closes the Google popup and hands its result back to this page.
-WebBrowser.maybeCompleteAuthSession();
-
-// OAuth client IDs from Google Cloud Console, set in .env (same values as api/google_login.php).
-const CLIENT_IDS = {
-  webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
-  androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
-  iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
-};
-const PLATFORM_CLIENT_ID = Platform.select({
-  android: CLIENT_IDS.androidClientId,
-  ios: CLIENT_IDS.iosClientId,
-  default: CLIENT_IDS.webClientId,
-});
+// The Web OAuth client ID from Google Cloud Console, set in .env (also in api/google_login.php).
+// Native sign-in asks Google for an ID token issued to this client: that is what the server checks.
+// The Android client (package name + SHA-1) must exist too, but the app never sends its ID.
+const WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+if (WEB_CLIENT_ID && Platform.OS !== "web") GoogleSignin.configure({ webClientId: WEB_CLIENT_ID });
 
 type Props = { onError: (message: string) => void; style?: StyleProp<ViewStyle> };
 
 // "Continue with Google" on the login screen: logs in, or creates the account on first use.
-// Hidden until this platform's client ID is set: the Google hook throws without it.
-// Needs a development build on a phone (npx expo run:android): Expo Go cannot receive Google's redirect.
+// Uses the phone's Google account picker: Google blocks browser redirects to the app for new Android clients.
+// shortcut: hidden on web, which would need Google's web sign-in; add it if the web app needs Google.
+// Needs a native build (npx expo run:android): not available in Expo Go.
 export function GoogleSignInButton(props: Props) {
-  return PLATFORM_CLIENT_ID ? <GoogleButton {...props} /> : null;
+  return WEB_CLIENT_ID && Platform.OS !== "web" ? <GoogleButton {...props} /> : null;
 }
 
 function GoogleButton({ onError, style }: Props) {
   const { t } = useLanguage();
   const { connectWithProvider } = useProfile();
-  const [request, response, promptAsync] = Google.useIdTokenAuthRequest(CLIENT_IDS);
-  // The last Google answer the server has finished with: until then the button spins.
-  const [finished, setFinished] = useState<typeof response>(null);
-  const loading = response?.type === "success" && finished !== response;
-  // The effect also re-runs when the context changes: each Google answer is used once.
-  const handled = useRef<typeof response>(null);
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    if (!response || response === handled.current) return;
-    handled.current = response;
-    if (response.type === "error") onError(t("Google sign-in failed. Try again."));
-    if (response.type !== "success") return; // "cancel" / "dismiss": the user closed the window
-
-    connectWithProvider({ file: "google_login.php", body: { idToken: response.params.id_token ?? "" } })
-      .then((ok) => {
-        if (!ok) onError(t("Google sign-in failed. Try again."));
-      })
-      .catch(() => onError(t("Connection failed. Check your connection and try again.")))
-      .finally(() => setFinished(response));
-  }, [response, connectWithProvider, onError, t]);
+  const signIn = async () => {
+    onError("");
+    setLoading(true);
+    try {
+      await GoogleSignin.hasPlayServices();
+      // Forget the last pick so the account chooser shows every time (shared phones, switching accounts).
+      await GoogleSignin.signOut();
+      const response = await GoogleSignin.signIn();
+      if (response.type !== "success") return; // the user closed the account chooser
+      const idToken = response.data.idToken;
+      if (!idToken) {
+        onError(t("Google sign-in failed. Try again."));
+        return;
+      }
+      const result = await connectWithProvider({ file: "google_login.php", body: { idToken } });
+      if (!result) onError(t("Google sign-in failed. Try again."));
+      // New account: the form opens with Google's name and email, the user fills in the rest.
+      else if (result === "needs_setup") router.push("/profile-setup");
+    } catch (error) {
+      // A second tap while the chooser is open is not an error worth showing.
+      if (isErrorWithCode(error) && error.code === statusCodes.IN_PROGRESS) return;
+      onError(
+        isErrorWithCode(error)
+          ? t("Google sign-in failed. Try again.")
+          : t("Connection failed. Check your connection and try again."),
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <Button
       label={t("Continue with Google")}
       variant="secondary"
-      onPress={() => {
-        onError("");
-        promptAsync();
-      }}
-      disabled={!request}
+      onPress={signIn}
       loading={loading}
       style={style}
     />
