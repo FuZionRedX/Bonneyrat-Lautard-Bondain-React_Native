@@ -45,10 +45,11 @@ function provider_login(mysqli $conn, string $email, string $name): string {
     return create_session($conn, $email);
 }
 
-// Storage limitation (GDPR art. 5): drops expired sessions and old meal plans of every user.
+// Storage limitation (GDPR art. 5): drops expired sessions and codes, and old meal plans of every user.
 // Run at each login and sign-up, which is often enough for this app.
 function purge_old_data(mysqli $conn): void {
     $conn->query("DELETE FROM sessions WHERE expires_at <= NOW()");
+    $conn->query("DELETE FROM password_codes WHERE expires_at <= NOW()");
     $days = HISTORY_DAYS;
     $stmt = $conn->prepare("DELETE FROM meal_history WHERE saved_at < NOW() - INTERVAL ? DAY");
     $stmt->bind_param("i", $days);

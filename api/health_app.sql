@@ -50,6 +50,20 @@ CREATE TABLE `meal_history` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `password_codes`
+--
+-- The code emailed by request_password_code.php; change_password.php needs it. SHA-256 only.
+
+CREATE TABLE `password_codes` (
+  `user_email` varchar(255) NOT NULL,
+  `code_hash` char(64) NOT NULL,
+  `expires_at` datetime NOT NULL,
+  `attempts` tinyint(4) NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `sessions`
 --
 -- One row per logged-in device. token_hash is the SHA-256 of the token the app keeps.
@@ -107,6 +121,12 @@ ALTER TABLE `users`
   ADD UNIQUE KEY `email` (`email`);
 
 --
+-- Indexes for table `password_codes`
+--
+ALTER TABLE `password_codes`
+  ADD PRIMARY KEY (`user_email`);
+
+--
 -- Indexes for table `sessions`
 --
 ALTER TABLE `sessions`
@@ -144,6 +164,12 @@ ALTER TABLE `favorite_recipes`
 --
 ALTER TABLE `meal_history`
   ADD CONSTRAINT `fk_meal_history_user` FOREIGN KEY (`user_email`) REFERENCES `users` (`email`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Constraints for table `password_codes`
+--
+ALTER TABLE `password_codes`
+  ADD CONSTRAINT `fk_password_codes_user` FOREIGN KEY (`user_email`) REFERENCES `users` (`email`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 --
 -- Constraints for table `sessions`

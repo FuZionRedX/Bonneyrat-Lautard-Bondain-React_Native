@@ -227,10 +227,38 @@ export async function deleteAccount(): Promise<boolean> {
   return !!data?.success;
 }
 
-// password: the current one, still asked to change it.
-export async function changePassword(password: string, newPassword: string): Promise<boolean> {
-  const data = await postJson<{ success: boolean }>("change_password.php", { password, new_password: newPassword });
-  return !!data?.success;
+// Step 1 of a password change: emails a code to the account's address. null = the server could not be reached.
+export async function requestPasswordCode(password: string): Promise<"sent" | "wrong_password" | "mail_failed" | null> {
+  return accountRequest("request_password_code.php", { password }, "sent", ["wrong_password", "mail_failed"]);
+}
+
+// Step 2: password is the current one, code the one from the email.
+export async function changePassword(
+  password: string,
+  newPassword: string,
+  code: string,
+): Promise<"changed" | "wrong_password" | "wrong_code" | null> {
+  return accountRequest("change_password.php", { password, new_password: newPassword, code }, "changed", [
+    "wrong_password",
+    "wrong_code",
+  ]);
+}
+
+// For account changes whose error responses (401, 409...) carry an error the form shows.
+async function accountRequest<S extends string, E extends string>(
+  file: string,
+  body: unknown,
+  success: S,
+  errors: E[],
+): Promise<S | E | null> {
+  try {
+    const res = await fetch(`${API_BASE}/${file}`, { method: "POST", headers: headers(), body: JSON.stringify(body) });
+    const data = await res.json();
+    if (data.success) return success;
+    return errors.includes(data.error) ? data.error : null;
+  } catch {
+    return null;
+  }
 }
 
 // Everything stored about the user, as pretty JSON text (GDPR access and portability). null = could not load.
@@ -248,18 +276,11 @@ export async function changeEmail(
   password: string,
   newEmail: string,
 ): Promise<"changed" | "wrong_password" | "email_taken" | "invalid_email" | null> {
-  try {
-    const res = await fetch(`${API_BASE}/change_email.php`, {
-      method: "POST",
-      headers: headers(),
-      body: JSON.stringify({ password, new_email: newEmail }),
-    });
-    const data = await res.json();
-    if (data.success) return "changed";
-    return ["wrong_password", "email_taken", "invalid_email"].includes(data.error) ? data.error : null;
-  } catch {
-    return null;
-  }
+  return accountRequest("change_email.php", { password, new_email: newEmail }, "changed", [
+    "wrong_password",
+    "email_taken",
+    "invalid_email",
+  ]);
 }
 
 // Records the consent of a logged-in user who signed up before the consent checkbox existed.
