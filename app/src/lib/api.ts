@@ -227,12 +227,13 @@ export async function deleteAccount(): Promise<boolean> {
   return !!data?.success;
 }
 
-// Step 1 of a password change: emails a code to the account's address. null = the server could not be reached.
-export async function requestPasswordCode(password: string): Promise<"sent" | "wrong_password" | "mail_failed" | null> {
-  return accountRequest("request_password_code.php", { password }, "sent", ["wrong_password", "mail_failed"]);
+// Emails a code to the account's address; changePassword and changeEmail need it.
+// null = the server could not be reached.
+export async function requestCode(): Promise<"sent" | "mail_failed" | null> {
+  return accountRequest("send_code.php", {}, "sent", ["mail_failed"]);
 }
 
-// Step 2: password is the current one, code the one from the email.
+// password: the current one; code: the one from the email.
 export async function changePassword(
   password: string,
   newPassword: string,
@@ -271,15 +272,17 @@ export async function exportMyData(): Promise<string | null> {
   }
 }
 
-// password: the current one. null = the server could not be reached.
+// password: the current one; code: the one from the email. null = the server could not be reached.
 export async function changeEmail(
   password: string,
   newEmail: string,
-): Promise<"changed" | "wrong_password" | "email_taken" | "invalid_email" | null> {
-  return accountRequest("change_email.php", { password, new_email: newEmail }, "changed", [
+  code: string,
+): Promise<"changed" | "wrong_password" | "email_taken" | "invalid_email" | "wrong_code" | null> {
+  return accountRequest("change_email.php", { password, new_email: newEmail, code }, "changed", [
     "wrong_password",
     "email_taken",
     "invalid_email",
+    "wrong_code",
   ]);
 }
 

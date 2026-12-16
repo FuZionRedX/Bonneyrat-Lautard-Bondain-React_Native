@@ -85,6 +85,26 @@ function current_user(mysqli $conn): ?string {
     return $row["user_email"];
 }
 
+// Email codes from send_code.php: valid this long, and this many wrong tries (a 6-digit code is guessable).
+const CODE_MINUTES = 10;
+const MAX_CODE_ATTEMPTS = 5;
+
+// True when $code is the live code emailed to $email; it is then used up.
+// A wrong code counts as a try; after MAX_CODE_ATTEMPTS the user must ask for a new one.
+function check_code(mysqli $conn, string $email, string $code): bool {
+    $stmt = $conn->prepare("SELECT code_hash, attempts FROM password_codes WHERE user_email = ? AND expires_at > NOW()");
+    $stmt->bind_param("s", $email);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+    $ok = $row && $row["attempts"] < MAX_CODE_ATTEMPTS && hash_equals($row["code_hash"], hash("sha256", trim($code)));
+    $stmt = $conn->prepare($ok
+        ? "DELETE FROM password_codes WHERE user_email = ?"
+        : "UPDATE password_codes SET attempts = attempts + 1 WHERE user_email = ?");
+    $stmt->bind_param("s", $email);
+    $stmt->execute();
+    return $ok;
+}
+
 // The email of the logged-in user; stops the request with 401 when the session is missing or expired.
 function require_user(mysqli $conn): string {
     $email = current_user($conn);

@@ -67,7 +67,7 @@ La liste de courses fusionne les ingrédients de tous les repas planifiés. Une 
 - **Articles :** des articles courts sur l'accueil (`app/src/data/news.json`).
 - **Historique :** repas passés et à venir, semaine par semaine.
 - **Connexion :** email et mot de passe, ou Google et GitHub. À la première connexion avec Google ou GitHub, le formulaire de profil s'ouvre déjà rempli avec ton nom et ton email : il ne reste que tes mensurations et ton objectif.
-- **Profil :** données de santé, objectifs, changement de mot de passe (avec un code envoyé par email), suppression du compte.
+- **Profil :** données de santé, objectifs, changement d'email et de mot de passe (avec un code envoyé par email), suppression du compte.
 - **Langues :** anglais, français, espagnol et allemand, enregistrées sur ton compte.
 - **Navigation :** swipe à gauche ou à droite entre les onglets principaux.
 
@@ -107,7 +107,7 @@ Ensuite, installe le backend :
 3. Mets tes identifiants de base de données dans `api/config.php`.
 4. Crée une clé sur [platform.fatsecret.com](https://platform.fatsecret.com) (offre gratuite). Copie `api/fatsecret_keys.example.php` en `api/fatsecret_keys.php` (ignoré par git) et colle ton Client ID et ton Client Secret.
 5. Dans ton compte fatsecret, autorise l'IP publique du PC qui fait tourner PHP (`curl https://api.ipify.org` la donne). fatsecret refuse les autres IP : refais-le si tu changes de réseau.
-6. Changer de mot de passe demande un code envoyé par email. Le serveur l'envoie par SMTP depuis un compte Gmail : active la validation en deux étapes, crée un [mot de passe d'application](https://myaccount.google.com/apppasswords), puis copie `api/mail_keys.example.php` en `api/mail_keys.php` (ignoré par git) et remplis l'adresse et ce mot de passe.
+6. Changer de mot de passe ou d'email demande d'abord un code envoyé par email. Le serveur l'envoie par SMTP depuis un compte Gmail : active la validation en deux étapes, crée un [mot de passe d'application](https://myaccount.google.com/apppasswords), puis copie `api/mail_keys.example.php` en `api/mail_keys.php` (ignoré par git) et remplis l'adresse et ce mot de passe.
 
 L'appli trouve l'IP du backend via le serveur de dev d'Expo : un téléphone sur le même réseau marche sans configuration.
 
@@ -129,7 +129,7 @@ CREATE TABLE favorite_recipes (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 ```
 
-Tu as importé la base avant l'arrivée du code par email ? Crée la table une fois, sinon le changement de mot de passe échoue :
+Tu as importé la base avant l'arrivée du code par email ? Crée la table une fois, sinon les changements d'email et de mot de passe échouent :
 
 ```sql
 CREATE TABLE password_codes (

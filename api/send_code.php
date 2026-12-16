@@ -1,19 +1,11 @@
 <?php
-// Step 1 of a password change: checks the current password, then emails a 6-digit code
-// to the account's address. Step 2 is change_password.php, which needs that code.
-//   POST {"password": current password}
+// Emails a 6-digit code to the logged-in user's address. change_password.php and
+// change_email.php need it: it proves the user can read the account's mailbox.
+//   POST {}
 require "auth.php";
 require "mail.php";
 
-const CODE_MINUTES = 10;
-
-$data = json_decode(file_get_contents("php://input"), true);
 $email = require_user($conn);
-
-if (!password_verify($data["password"] ?? "", get_password_hash($conn, $email) ?? "")) {
-    http_response_code(401);
-    die(json_encode(["success" => false, "error" => "wrong_password"]));
-}
 
 $code = sprintf("%06d", random_int(0, 999999));
 $hash = hash("sha256", $code);
@@ -25,9 +17,9 @@ $stmt->execute();
 
 $sent = send_mail(
     $email,
-    "VitalSync password change code",
+    "VitalSync verification code",
     "Your VitalSync code is: $code\n\n"
-    . "It expires in $minutes minutes. If you did not ask to change your password, change it now: someone knows it.",
+    . "It expires in $minutes minutes. If you did not ask for it, change your password: someone may be using your account.",
 );
 if (!$sent) {
     http_response_code(502);

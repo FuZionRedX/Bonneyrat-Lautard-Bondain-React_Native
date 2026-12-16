@@ -52,7 +52,7 @@ CREATE TABLE `meal_history` (
 --
 -- Table structure for table `password_codes`
 --
--- The code emailed by request_password_code.php; change_password.php needs it. SHA-256 only.
+-- The code emailed by send_code.php; change_password.php and change_email.php need it. SHA-256 only.
 
 CREATE TABLE `password_codes` (
   `user_email` varchar(255) NOT NULL,

@@ -1,7 +1,7 @@
 import Feather from "@expo/vector-icons/Feather";
 
 import { BackHeader, Button, GroupCard, ListRow, Sheet, softShadow, PRESSED } from "@/components/ui";
-import { changeEmail, changePassword, deleteAccount, exportMyData, requestPasswordCode, saveProfile } from "@/lib/api";
+import { changeEmail, changePassword, deleteAccount, exportMyData, requestCode, saveProfile } from "@/lib/api";
 import { Language, LANGUAGES, translate } from "@/lib/translations";
 import { Colors, LAST_PROFILE_EMAIL_KEY, THEME_PREF_KEY, Radius } from "@/constants/theme";
 import { useMealPlan } from "@/contexts/meal-plan-context";
@@ -38,48 +38,65 @@ export default function SettingsScreen() {
   const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
-  // The code emailed by requestPasswordCode; the field shows once it is sent.
+  // Each form asks for a code by email first; its fields show once the code is sent.
   const [passwordCode, setPasswordCode] = useState("");
-  const [codeSent, setCodeSent] = useState(false);
+  const [passwordCodeSent, setPasswordCodeSent] = useState(false);
   const [isSavingPassword, setIsSavingPassword] = useState(false);
   const [showEmailForm, setShowEmailForm] = useState(false);
   const [emailPassword, setEmailPassword] = useState("");
   const [newEmail, setNewEmail] = useState("");
+  const [emailCode, setEmailCode] = useState("");
+  const [emailCodeSent, setEmailCodeSent] = useState(false);
   const [isSavingEmail, setIsSavingEmail] = useState(false);
+  const [isSendingCode, setIsSendingCode] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   // A message in a Sheet: Alert.alert does nothing on react-native-web.
   const [notice, setNotice] = useState<{ title: string; message: string } | null>(null);
   // 1 = first warning, 2 = final confirmation.
   const [deleteStep, setDeleteStep] = useState<0 | 1 | 2>(0);
 
-  // Step 1: check the current password and email a code to the account's address.
-  const sendPasswordCode = async () => {
-    if (!currentPassword || !newPassword.trim()) {
-      setNotice({ title: t("Change password"), message: t("Fill in both fields.") });
-      return;
-    }
-    setIsSavingPassword(true);
-    const result = await requestPasswordCode(currentPassword);
-    setIsSavingPassword(false);
+  // Step 1 of both changes: email a code to the account's address, proof the user reads that mailbox.
+  const sendCode = async (title: string, onSent: () => void) => {
+    setIsSendingCode(true);
+    const result = await requestCode();
+    setIsSendingCode(false);
     if (result !== "sent") {
       const message =
         result === "mail_failed"
           ? t("Could not send the email. Try again later.")
-          : t("Current password is wrong, or the server is unreachable.");
-      setNotice({ title: t("Change password"), message });
+          : t("Check your connection and try again.");
+      setNotice({ title, message });
       return;
     }
-    setCodeSent(true);
-    setNotice({
-      title: t("Change password"),
-      message: t("We sent a 6-digit code to {email}. It expires in 10 minutes.", { email: profile.email }),
-    });
+    onSent();
+    setNotice({ title, message: t("We sent a 6-digit code to {email}. It expires in 10 minutes.", { email: profile.email }) });
   };
 
-  // Step 2: the code proves the user can read the account's mailbox.
+  const isCode = (code: string) => /^\d{6}$/.test(code.trim());
+
+  const codeInput = (value: string, onChange: (text: string) => void) => (
+    <TextInput
+      style={[styles.passwordInput, { borderColor: colors.border, color: colors.text, backgroundColor: colors.inputBackground }]}
+      placeholder={t("Code from the email")}
+      placeholderTextColor={colors.placeholderText}
+      value={value}
+      onChangeText={onChange}
+      keyboardType="number-pad"
+      maxLength={6}
+      autoComplete="one-time-code"
+      textContentType="oneTimeCode"
+      accessibilityLabel={t("Code from the email")}
+    />
+  );
+
+  // Step 2: the code and the current password.
   const submitPasswordChange = async () => {
-    if (!/^\d{6}$/.test(passwordCode.trim())) {
+    if (!isCode(passwordCode)) {
       setNotice({ title: t("Change password"), message: t("Enter the 6-digit code from the email.") });
+      return;
+    }
+    if (!currentPassword || !newPassword.trim()) {
+      setNotice({ title: t("Change password"), message: t("Fill in both fields.") });
       return;
     }
     setIsSavingPassword(true);
@@ -96,19 +113,23 @@ export default function SettingsScreen() {
     setCurrentPassword("");
     setNewPassword("");
     setPasswordCode("");
-    setCodeSent(false);
+    setPasswordCodeSent(false);
     setShowPasswordForm(false);
     setNotice({ title: t("Change password"), message: t("Your password has been changed.") });
   };
 
   const submitEmailChange = async () => {
     const email = newEmail.trim();
+    if (!isCode(emailCode)) {
+      setNotice({ title: t("Change email"), message: t("Enter the 6-digit code from the email.") });
+      return;
+    }
     if (!emailPassword || !EMAIL_PATTERN.test(email)) {
       setNotice({ title: t("Change email"), message: t("Enter your password and a valid new email.") });
       return;
     }
     setIsSavingEmail(true);
-    const result = await changeEmail(emailPassword, email);
+    const result = await changeEmail(emailPassword, email, emailCode.trim());
     setIsSavingEmail(false);
     if (result !== "changed") {
       setNotice({
@@ -116,7 +137,9 @@ export default function SettingsScreen() {
         message:
           result === "email_taken"
             ? t("This email is already used by another account.")
-            : t("Current password is wrong, or the server is unreachable."),
+            : result === "wrong_code"
+              ? t("Wrong or expired code. Check the email or send a new code.")
+              : t("Current password is wrong, or the server is unreachable."),
       });
       return;
     }
@@ -125,6 +148,8 @@ export default function SettingsScreen() {
     await AsyncStorage.setItem(LAST_PROFILE_EMAIL_KEY, email);
     setEmailPassword("");
     setNewEmail("");
+    setEmailCode("");
+    setEmailCodeSent(false);
     setShowEmailForm(false);
     setNotice({ title: t("Change email"), message: t("Your email has been changed.") });
   };
@@ -301,8 +326,18 @@ export default function SettingsScreen() {
               right={<Feather name={showEmailForm ? "chevron-up" : "chevron-down"} size={18} color={colors.secondaryText} />}
             />
           ) : null}
-          {showEmailForm ? (
+          {showEmailForm && !emailCodeSent ? (
             <View style={styles.passwordForm}>
+              <Button
+                label={t("Send code by email")}
+                onPress={() => sendCode(t("Change email"), () => setEmailCodeSent(true))}
+                loading={isSendingCode}
+              />
+            </View>
+          ) : null}
+          {showEmailForm && emailCodeSent ? (
+            <View style={styles.passwordForm}>
+              {codeInput(emailCode, setEmailCode)}
               <TextInput
                 style={[styles.passwordInput, { borderColor: colors.border, color: colors.text, backgroundColor: colors.inputBackground }]}
                 placeholder={t("New email")}
@@ -324,6 +359,12 @@ export default function SettingsScreen() {
                 accessibilityLabel={t("Current password")}
               />
               <Button label={t("Save new email")} onPress={submitEmailChange} loading={isSavingEmail} />
+              <Button
+                label={t("Send a new code")}
+                variant="ghost"
+                onPress={() => sendCode(t("Change email"), () => setEmailCode(""))}
+                disabled={isSavingEmail || isSendingCode}
+              />
             </View>
           ) : null}
           {profile.email ? (
@@ -335,8 +376,18 @@ export default function SettingsScreen() {
               last={!showPasswordForm}
             />
           ) : null}
-          {showPasswordForm ? (
+          {showPasswordForm && !passwordCodeSent ? (
             <View style={styles.passwordForm}>
+              <Button
+                label={t("Send code by email")}
+                onPress={() => sendCode(t("Change password"), () => setPasswordCodeSent(true))}
+                loading={isSendingCode}
+              />
+            </View>
+          ) : null}
+          {showPasswordForm && passwordCodeSent ? (
+            <View style={styles.passwordForm}>
+              {codeInput(passwordCode, setPasswordCode)}
               <TextInput
                 style={[styles.passwordInput, { borderColor: colors.border, color: colors.text, backgroundColor: colors.inputBackground }]}
                 placeholder={t("Current password")}
@@ -357,30 +408,17 @@ export default function SettingsScreen() {
                 autoCapitalize="none"
                 accessibilityLabel={t("New password")}
               />
-              {codeSent ? (
-                <>
-                  <TextInput
-                    style={[styles.passwordInput, { borderColor: colors.border, color: colors.text, backgroundColor: colors.inputBackground }]}
-                    placeholder={t("Code from the email")}
-                    placeholderTextColor={colors.placeholderText}
-                    value={passwordCode}
-                    onChangeText={setPasswordCode}
-                    keyboardType="number-pad"
-                    maxLength={6}
-                    autoComplete="one-time-code"
-                    textContentType="oneTimeCode"
-                    accessibilityLabel={t("Code from the email")}
-                  />
-                  <Button
-                    label={isSavingPassword ? t("Saving...") : t("Save new password")}
-                    onPress={submitPasswordChange}
-                    loading={isSavingPassword}
-                  />
-                  <Button label={t("Send a new code")} variant="ghost" onPress={sendPasswordCode} disabled={isSavingPassword} />
-                </>
-              ) : (
-                <Button label={t("Send code by email")} onPress={sendPasswordCode} loading={isSavingPassword} />
-              )}
+              <Button
+                label={isSavingPassword ? t("Saving...") : t("Save new password")}
+                onPress={submitPasswordChange}
+                loading={isSavingPassword}
+              />
+              <Button
+                label={t("Send a new code")}
+                variant="ghost"
+                onPress={() => sendCode(t("Change password"), () => setPasswordCode(""))}
+                disabled={isSavingPassword || isSendingCode}
+              />
             </View>
           ) : null}
         </GroupCard>
