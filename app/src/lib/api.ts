@@ -227,20 +227,24 @@ export async function deleteAccount(): Promise<boolean> {
   return !!data?.success;
 }
 
-// Emails a code to the account's address; changePassword and changeEmail need it.
-// null = the server could not be reached.
-export async function requestCode(): Promise<"sent" | "mail_failed" | null> {
-  return accountRequest("send_code.php", {}, "sent", ["mail_failed"]);
+// Emails a 6-digit code to the account's address; changePassword and changeEmail need it.
+// too_soon: the last code was sent less than a minute ago. null = the server could not be reached.
+export async function requestCode(): Promise<"sent" | "mail_failed" | "too_soon" | null> {
+  return accountRequest("send_code.php", {}, "sent", ["mail_failed", "too_soon"]);
 }
 
-// password: the current one; code: the one from the email.
+// Checks the emailed code without using it up, before the form is shown.
+export async function verifyCode(code: string): Promise<"ok" | "wrong_code" | null> {
+  return accountRequest("verify_code.php", { code }, "ok", ["wrong_code"]);
+}
+
+// code: the one from the email; it replaces the current password. Other devices are logged out.
 export async function changePassword(
-  password: string,
   newPassword: string,
   code: string,
-): Promise<"changed" | "wrong_password" | "wrong_code" | null> {
-  return accountRequest("change_password.php", { password, new_password: newPassword, code }, "changed", [
-    "wrong_password",
+): Promise<"changed" | "weak_password" | "wrong_code" | null> {
+  return accountRequest("change_password.php", { new_password: newPassword, code }, "changed", [
+    "weak_password",
     "wrong_code",
   ]);
 }
@@ -272,14 +276,12 @@ export async function exportMyData(): Promise<string | null> {
   }
 }
 
-// password: the current one; code: the one from the email. null = the server could not be reached.
+// code: the one emailed to the current address. null = the server could not be reached.
 export async function changeEmail(
-  password: string,
   newEmail: string,
   code: string,
-): Promise<"changed" | "wrong_password" | "email_taken" | "invalid_email" | "wrong_code" | null> {
-  return accountRequest("change_email.php", { password, new_email: newEmail, code }, "changed", [
-    "wrong_password",
+): Promise<"changed" | "email_taken" | "invalid_email" | "wrong_code" | null> {
+  return accountRequest("change_email.php", { new_email: newEmail, code }, "changed", [
     "email_taken",
     "invalid_email",
     "wrong_code",

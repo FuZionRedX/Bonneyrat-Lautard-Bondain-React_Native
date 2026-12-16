@@ -88,15 +88,18 @@ function current_user(mysqli $conn): ?string {
 // Email codes from send_code.php: valid this long, and this many wrong tries (a 6-digit code is guessable).
 const CODE_MINUTES = 10;
 const MAX_CODE_ATTEMPTS = 5;
+// Seconds before another code can be sent, so the mailbox is not flooded.
+const CODE_RESEND_SECONDS = 60;
 
-// True when $code is the live code emailed to $email; it is then used up.
+// True when $code is the live code emailed to $email; with $useUp it is then deleted.
 // A wrong code counts as a try; after MAX_CODE_ATTEMPTS the user must ask for a new one.
-function check_code(mysqli $conn, string $email, string $code): bool {
+function check_code(mysqli $conn, string $email, string $code, bool $useUp = true): bool {
     $stmt = $conn->prepare("SELECT code_hash, attempts FROM password_codes WHERE user_email = ? AND expires_at > NOW()");
     $stmt->bind_param("s", $email);
     $stmt->execute();
     $row = $stmt->get_result()->fetch_assoc();
     $ok = $row && $row["attempts"] < MAX_CODE_ATTEMPTS && hash_equals($row["code_hash"], hash("sha256", trim($code)));
+    if ($ok && !$useUp) return true;
     $stmt = $conn->prepare($ok
         ? "DELETE FROM password_codes WHERE user_email = ?"
         : "UPDATE password_codes SET attempts = attempts + 1 WHERE user_email = ?");

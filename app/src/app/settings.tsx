@@ -1,11 +1,11 @@
 import Feather from "@expo/vector-icons/Feather";
 
 import { BackHeader, Button, GroupCard, ListRow, Sheet, softShadow, PRESSED } from "@/components/ui";
-import { changeEmail, changePassword, deleteAccount, exportMyData, requestCode, saveProfile } from "@/lib/api";
+import { deleteAccount, exportMyData, saveProfile } from "@/lib/api";
 import { Language, LANGUAGES, translate } from "@/lib/translations";
 import { Colors, LAST_PROFILE_EMAIL_KEY, THEME_PREF_KEY, Radius } from "@/constants/theme";
 import { useMealPlan } from "@/contexts/meal-plan-context";
-import { EMAIL_PATTERN, useProfile } from "@/contexts/profile-context";
+import { useProfile } from "@/contexts/profile-context";
 import { useLanguage } from "@/contexts/language-context";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -20,7 +20,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 
@@ -35,124 +34,11 @@ export default function SettingsScreen() {
   const colors = Colors[themePreference];
   const { language, setLanguage, t } = useLanguage();
   const [isDeleting, setIsDeleting] = useState(false);
-  const [showPasswordForm, setShowPasswordForm] = useState(false);
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  // Each form asks for a code by email first; its fields show once the code is sent.
-  const [passwordCode, setPasswordCode] = useState("");
-  const [passwordCodeSent, setPasswordCodeSent] = useState(false);
-  const [isSavingPassword, setIsSavingPassword] = useState(false);
-  const [showEmailForm, setShowEmailForm] = useState(false);
-  const [emailPassword, setEmailPassword] = useState("");
-  const [newEmail, setNewEmail] = useState("");
-  const [emailCode, setEmailCode] = useState("");
-  const [emailCodeSent, setEmailCodeSent] = useState(false);
-  const [isSavingEmail, setIsSavingEmail] = useState(false);
-  const [isSendingCode, setIsSendingCode] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   // A message in a Sheet: Alert.alert does nothing on react-native-web.
   const [notice, setNotice] = useState<{ title: string; message: string } | null>(null);
   // 1 = first warning, 2 = final confirmation.
   const [deleteStep, setDeleteStep] = useState<0 | 1 | 2>(0);
-
-  // Step 1 of both changes: email a code to the account's address, proof the user reads that mailbox.
-  const sendCode = async (title: string, onSent: () => void) => {
-    setIsSendingCode(true);
-    const result = await requestCode();
-    setIsSendingCode(false);
-    if (result !== "sent") {
-      const message =
-        result === "mail_failed"
-          ? t("Could not send the email. Try again later.")
-          : t("Check your connection and try again.");
-      setNotice({ title, message });
-      return;
-    }
-    onSent();
-    setNotice({ title, message: t("We sent a 6-digit code to {email}. It expires in 10 minutes.", { email: profile.email }) });
-  };
-
-  const isCode = (code: string) => /^\d{6}$/.test(code.trim());
-
-  const codeInput = (value: string, onChange: (text: string) => void) => (
-    <TextInput
-      style={[styles.passwordInput, { borderColor: colors.border, color: colors.text, backgroundColor: colors.inputBackground }]}
-      placeholder={t("Code from the email")}
-      placeholderTextColor={colors.placeholderText}
-      value={value}
-      onChangeText={onChange}
-      keyboardType="number-pad"
-      maxLength={6}
-      autoComplete="one-time-code"
-      textContentType="oneTimeCode"
-      accessibilityLabel={t("Code from the email")}
-    />
-  );
-
-  // Step 2: the code and the current password.
-  const submitPasswordChange = async () => {
-    if (!isCode(passwordCode)) {
-      setNotice({ title: t("Change password"), message: t("Enter the 6-digit code from the email.") });
-      return;
-    }
-    if (!currentPassword || !newPassword.trim()) {
-      setNotice({ title: t("Change password"), message: t("Fill in both fields.") });
-      return;
-    }
-    setIsSavingPassword(true);
-    const result = await changePassword(currentPassword, newPassword, passwordCode.trim());
-    setIsSavingPassword(false);
-    if (result !== "changed") {
-      const message =
-        result === "wrong_code"
-          ? t("Wrong or expired code. Check the email or send a new code.")
-          : t("Current password is wrong, or the server is unreachable.");
-      setNotice({ title: t("Change password"), message });
-      return;
-    }
-    setCurrentPassword("");
-    setNewPassword("");
-    setPasswordCode("");
-    setPasswordCodeSent(false);
-    setShowPasswordForm(false);
-    setNotice({ title: t("Change password"), message: t("Your password has been changed.") });
-  };
-
-  const submitEmailChange = async () => {
-    const email = newEmail.trim();
-    if (!isCode(emailCode)) {
-      setNotice({ title: t("Change email"), message: t("Enter the 6-digit code from the email.") });
-      return;
-    }
-    if (!emailPassword || !EMAIL_PATTERN.test(email)) {
-      setNotice({ title: t("Change email"), message: t("Enter your password and a valid new email.") });
-      return;
-    }
-    setIsSavingEmail(true);
-    const result = await changeEmail(emailPassword, email, emailCode.trim());
-    setIsSavingEmail(false);
-    if (result !== "changed") {
-      setNotice({
-        title: t("Change email"),
-        message:
-          result === "email_taken"
-            ? t("This email is already used by another account.")
-            : result === "wrong_code"
-              ? t("Wrong or expired code. Check the email or send a new code.")
-              : t("Current password is wrong, or the server is unreachable."),
-      });
-      return;
-    }
-    // The session stays valid: the server moved it to the new email.
-    updateProfile({ ...profile, email });
-    await AsyncStorage.setItem(LAST_PROFILE_EMAIL_KEY, email);
-    setEmailPassword("");
-    setNewEmail("");
-    setEmailCode("");
-    setEmailCodeSent(false);
-    setShowEmailForm(false);
-    setNotice({ title: t("Change email"), message: t("Your email has been changed.") });
-  };
 
   // A copy of everything stored about the user (GDPR access and portability).
   const downloadMyData = async () => {
@@ -260,7 +146,6 @@ export default function SettingsScreen() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false, title: t("Settings") }} />
-      {/* Lifts the page above the keyboard so the change-password fields stay visible. */}
       <KeyboardAvoidingView style={styles.container} behavior="padding">
       <ScrollView
         style={[styles.container, { backgroundColor: colors.screenBackground }]}
@@ -319,107 +204,10 @@ export default function SettingsScreen() {
             last={!profile.email}
           />
           {profile.email ? (
-            <ListRow
-              icon="mail"
-              label={t("Change email")}
-              onPress={() => setShowEmailForm((v) => !v)}
-              right={<Feather name={showEmailForm ? "chevron-up" : "chevron-down"} size={18} color={colors.secondaryText} />}
-            />
-          ) : null}
-          {showEmailForm && !emailCodeSent ? (
-            <View style={styles.passwordForm}>
-              <Button
-                label={t("Send code by email")}
-                onPress={() => sendCode(t("Change email"), () => setEmailCodeSent(true))}
-                loading={isSendingCode}
-              />
-            </View>
-          ) : null}
-          {showEmailForm && emailCodeSent ? (
-            <View style={styles.passwordForm}>
-              {codeInput(emailCode, setEmailCode)}
-              <TextInput
-                style={[styles.passwordInput, { borderColor: colors.border, color: colors.text, backgroundColor: colors.inputBackground }]}
-                placeholder={t("New email")}
-                placeholderTextColor={colors.placeholderText}
-                value={newEmail}
-                onChangeText={setNewEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                accessibilityLabel={t("New email")}
-              />
-              <TextInput
-                style={[styles.passwordInput, { borderColor: colors.border, color: colors.text, backgroundColor: colors.inputBackground }]}
-                placeholder={t("Current password")}
-                placeholderTextColor={colors.placeholderText}
-                value={emailPassword}
-                onChangeText={setEmailPassword}
-                secureTextEntry
-                autoCapitalize="none"
-                accessibilityLabel={t("Current password")}
-              />
-              <Button label={t("Save new email")} onPress={submitEmailChange} loading={isSavingEmail} />
-              <Button
-                label={t("Send a new code")}
-                variant="ghost"
-                onPress={() => sendCode(t("Change email"), () => setEmailCode(""))}
-                disabled={isSavingEmail || isSendingCode}
-              />
-            </View>
+            <ListRow icon="mail" label={t("Change email")} onPress={() => router.push("/account-change?kind=email")} />
           ) : null}
           {profile.email ? (
-            <ListRow
-              icon="lock"
-              label={t("Change password")}
-              onPress={() => setShowPasswordForm((v) => !v)}
-              right={<Feather name={showPasswordForm ? "chevron-up" : "chevron-down"} size={18} color={colors.secondaryText} />}
-              last={!showPasswordForm}
-            />
-          ) : null}
-          {showPasswordForm && !passwordCodeSent ? (
-            <View style={styles.passwordForm}>
-              <Button
-                label={t("Send code by email")}
-                onPress={() => sendCode(t("Change password"), () => setPasswordCodeSent(true))}
-                loading={isSendingCode}
-              />
-            </View>
-          ) : null}
-          {showPasswordForm && passwordCodeSent ? (
-            <View style={styles.passwordForm}>
-              {codeInput(passwordCode, setPasswordCode)}
-              <TextInput
-                style={[styles.passwordInput, { borderColor: colors.border, color: colors.text, backgroundColor: colors.inputBackground }]}
-                placeholder={t("Current password")}
-                placeholderTextColor={colors.placeholderText}
-                value={currentPassword}
-                onChangeText={setCurrentPassword}
-                secureTextEntry
-                autoCapitalize="none"
-                accessibilityLabel={t("Current password")}
-              />
-              <TextInput
-                style={[styles.passwordInput, { borderColor: colors.border, color: colors.text, backgroundColor: colors.inputBackground }]}
-                placeholder={t("New password")}
-                placeholderTextColor={colors.placeholderText}
-                value={newPassword}
-                onChangeText={setNewPassword}
-                secureTextEntry
-                autoCapitalize="none"
-                accessibilityLabel={t("New password")}
-              />
-              <Button
-                label={isSavingPassword ? t("Saving...") : t("Save new password")}
-                onPress={submitPasswordChange}
-                loading={isSavingPassword}
-              />
-              <Button
-                label={t("Send a new code")}
-                variant="ghost"
-                onPress={() => sendCode(t("Change password"), () => setPasswordCode(""))}
-                disabled={isSavingPassword || isSendingCode}
-              />
-            </View>
+            <ListRow icon="lock" label={t("Change password")} onPress={() => router.push("/account-change")} last />
           ) : null}
         </GroupCard>
 
@@ -497,6 +285,4 @@ const styles = StyleSheet.create({
   },
   languageChoice: { flexBasis: "45%" }, // two per row
   choiceText: { fontSize: 14, fontWeight: "700" },
-  passwordForm: { paddingVertical: 12, gap: 10 },
-  passwordInput: { minHeight: 50, borderWidth: 1.5, borderRadius: Radius.md, paddingHorizontal: 14, fontSize: 15 },
 });
